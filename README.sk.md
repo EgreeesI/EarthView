@@ -19,15 +19,6 @@ Aplikácia pre Windows 11, ktorá zobrazuje Zem ako z vesmíru zo satelitu s **o
 
 Hotovú prenosnú verziu nájdeš v **[Releases](https://github.com/EgreeesI/EarthView/releases/latest)** – stiahni ZIP, rozbaľ ho a spusti `Start EarthView.cmd`. Netreba nič inštalovať (Windows 10/11, 64-bit). Návod je v súbore `NAVOD-SK.txt` v ZIP-e.
 
-## Galéria
-
-| | |
-|---|---|
-| ![Europe and Africa](docs/gallery/europe-africa.jpg) | ![The Americas](docs/gallery/americas.jpg) |
-| Európa a Afrika – živé oblaky a hranica dňa a noci | Amerika – oblaky z družíc GOES-East/West |
-| ![City lights at night](docs/gallery/city-lights-night.jpg) | ![Milky Way](docs/gallery/milky-way.jpg) |
-| Tmavšia nočná strana so svetlami miest | Mliečna dráha za Zemou |
-
 ## Funkcie
 
 - **Realistické osvetlenie:** poloha Slnka sa počíta algoritmom NOAA (presnosť ~0,01°). Terminátor má mäkký súmrakový prechod, na vode je odlesk Slnka a atmosféra sa rozptyľuje na okraji disku.
@@ -99,7 +90,7 @@ src/EarthView/
 tools/TexTool/   príprava textúr pri builde
 installer/       skript Inno Setup
 release/         spúšťacie skripty a návody pre prenosný ZIP
-docs/            snímka obrazovky a galéria
+docs/            snímka obrazovky
 graphify-out/    graf kódu projektu (Graphify)
 ```
 

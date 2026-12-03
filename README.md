@@ -21,15 +21,6 @@ A Windows 11 app that shows the Earth as seen from a satellite in space, with **
 
 Get the ready-to-run portable version from **[Releases](https://github.com/EgreeesI/EarthView/releases/latest)** – download the ZIP, extract it and run `Start EarthView.cmd`. No installation needed (Windows 10/11, 64-bit). See `MANUAL-EN.txt` inside the ZIP.
 
-## Gallery
-
-| | |
-|---|---|
-| ![Europe and Africa](docs/gallery/europe-africa.jpg) | ![The Americas](docs/gallery/americas.jpg) |
-| Europe and Africa – live clouds and the terminator | The Americas – clouds from GOES-East/West |
-| ![City lights at night](docs/gallery/city-lights-night.jpg) | ![Milky Way](docs/gallery/milky-way.jpg) |
-| Darker night side with city lights | The Milky Way behind the Earth |
-
 ## Features
 
 - **Realistic lighting:** the Sun's position is computed with the NOAA algorithm (accuracy ~0.01°). The terminator has a soft twilight transition, water reflects a sun glint, and the atmosphere scatters light at the edge of the disc.
@@ -102,7 +93,7 @@ src/EarthView/
 tools/TexTool/   texture preparation at build time
 installer/       Inno Setup script
 release/         start scripts and manuals for the portable ZIP
-docs/            screenshot and gallery images
+docs/            screenshot
 graphify-out/    code graph of the project (Graphify)
 ```
 
