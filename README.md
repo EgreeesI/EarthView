@@ -83,6 +83,10 @@ Settings are stored in `%APPDATA%\EarthView\settings.json` and the cloud cache i
 - **NASA Blue Marble Next Generation** (Reto Stöckli, NASA Earth Observatory) and **NASA Black Marble 2016**: public domain (US Government work).
 - **Clouds:** *Contains modified EUMETSAT data.* Processed by the [live-cloud-maps](https://github.com/matteason/live-cloud-maps) project (CC0). The app downloads at most once every 3 hours.
 
+## License
+
+The source code is released under the [MIT License](LICENSE). The texture and cloud data come from third parties – see [LICENSE](LICENSE) for details.
+
 ## Notes
 
 - **Wallpaper mode** uses the official Windows `IDesktopWallpaper` API, so it works on all versions of Windows 10/11 (including 24H2+) and on each monitor separately. The original wallpaper is restored on exit.

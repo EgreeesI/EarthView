@@ -80,6 +80,10 @@ Nastavenia sa ukladajú do `%APPDATA%\EarthView\settings.json` a cache oblakov d
 - **NASA Blue Marble Next Generation** (Reto Stöckli, NASA Earth Observatory) a **NASA Black Marble 2016**: verejná doména (dielo vlády USA).
 - **Oblačnosť:** *Contains modified EUMETSAT data.* Spracováva projekt [live-cloud-maps](https://github.com/matteason/live-cloud-maps) (CC0). Aplikácia sťahuje najviac raz za 3 hodiny.
 
+## Licencia
+
+Zdrojový kód je zverejnený pod licenciou [MIT](LICENSE). Textúry a dáta o oblačnosti pochádzajú od tretích strán – podrobnosti sú v súbore [LICENSE](LICENSE).
+
 ## Poznámky
 
 - **Režim tapety** používa oficiálne rozhranie Windows `IDesktopWallpaper`, takže funguje na všetkých verziách Windows 10/11 (aj 24H2+) a pre každý monitor zvlášť. Po ukončení sa vráti pôvodná tapeta.
