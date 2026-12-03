@@ -13,6 +13,8 @@ between public releases and are published together in release 1.4.0.
   Areas outside Meteosat coverage are now filled with infrared imagery from **GOES-East, GOES-West and
   Himawari** (NASA GIBS), blended smoothly by viewing angle. Incomplete satellite frames are skipped
   automatically. The globe, mini-map and live wallpaper all use the completed map.
+- The credits line and cloud status now name NASA GIBS as a cloud data source.
+- New English screenshot and gallery images in the README.
 
 ## [1.3.1] – 2026-12-03
 
