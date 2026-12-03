@@ -56,10 +56,9 @@ between public releases and are published together in release 1.4.0.
 - Invisible text in the right-click menu of saved views.
 - Flickering of some stars while the view moves.
 
-## [1.0.0] – 2026-12-03
+## 1.0.0 – 2026-12-03
 
 First public version: real-time globe with sunlight, live clouds, city lights, 3D atmosphere,
 stars, saved views, time travel, full screen, globe-only mode and live desktop wallpaper.
 
-[1.4.0]: https://github.com/EgreeesI/EarthView/compare/v1.0.0...v1.4.0
-[1.0.0]: https://github.com/EgreeesI/EarthView/releases/tag/v1.0.0
+[1.4.0]: https://github.com/EgreeesI/EarthView/releases/tag/v1.4.0
