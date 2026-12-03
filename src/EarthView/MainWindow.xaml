@@ -1,0 +1,337 @@
+<Window x:Class="EarthView.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:gl="clr-namespace:OpenTK.Wpf;assembly=GLWpfControl"
+        Title="EarthView" Width="1440" Height="900" MinWidth="900" MinHeight="600"
+        Background="{StaticResource Bg}" Icon="Assets/earthview.ico"
+        FontFamily="{StaticResource UiFont}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Grid x:Name="RootGrid">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="SidebarColumn" Width="300"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===================== BOČNÝ PANEL ===================== -->
+        <Border x:Name="Sidebar" Background="{StaticResource Panel}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,0,1,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <DockPanel Margin="20" LastChildFill="False">
+
+                    <!-- Hľadanie -->
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,22">
+                        <TextBlock Text="HĽADAŤ MIESTO" Style="{StaticResource SectionHeader}"/>
+                        <Grid>
+                            <TextBox x:Name="SearchBox" Style="{StaticResource DarkTextBox}" TextChanged="SearchBox_TextChanged"
+                                     PreviewKeyDown="SearchBox_PreviewKeyDown" AutomationProperties.Name="Hľadať miesto"
+                                     ToolTip="Mesto, krajina alebo súradnice (napr. 48.15, 17.11)"/>
+                            <TextBlock x:Name="SearchPlaceholder" Text="Mesto, krajina alebo súradnice" Foreground="{StaticResource Muted}"
+                                       FontSize="13" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        </Grid>
+                        <Popup x:Name="SearchPopup" PlacementTarget="{Binding ElementName=SearchBox}" Placement="Bottom" StaysOpen="False"
+                               AllowsTransparency="True" Width="260">
+                            <Border Background="#141B28" BorderBrush="{StaticResource InputBorder}" BorderThickness="1" CornerRadius="7" Margin="0,4,0,0" Padding="4">
+                                <ItemsControl x:Name="SearchResults">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Style="{StaticResource FlatButton}" Click="SearchResult_Click" Tag="{Binding}" MinHeight="30">
+                                                <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </Popup>
+                    </StackPanel>
+
+                    <!-- Obľúbené -->
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,22">
+                        <TextBlock Text="OBĽÚBENÉ POHĽADY" Style="{StaticResource SectionHeader}"/>
+                        <ItemsControl x:Name="FavoritesList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource FlatButton}" Click="Favorite_Click" Tag="{Binding}" Margin="0,1">
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="Odstrániť z obľúbených" Click="FavoriteRemove_Click" Tag="{Binding}"/>
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Coords}" Style="{StaticResource Mono}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Name}" Foreground="{Binding Foreground}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Style="{StaticResource FlatButton}" Click="AddFavorite_Click" Margin="0,4,0,0" Foreground="{StaticResource Muted}">
+                            <TextBlock Text="+  Pridať aktuálny pohľad" Foreground="{StaticResource Muted}"/>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Vrstvy -->
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,22">
+                        <TextBlock Text="VRSTVY" Style="{StaticResource SectionHeader}"/>
+                        <CheckBox x:Name="ChkClouds" Style="{StaticResource Switch}" Click="Layer_Changed">
+                            <StackPanel>
+                                <TextBlock Text="Oblačnosť (živé dáta)"/>
+                                <TextBlock x:Name="CloudStatus" Text="" FontSize="11" Foreground="{StaticResource Muted}"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock x:Name="CloudOpacityLabel" DockPanel.Dock="Right" Width="38" TextAlignment="Right" FontSize="11"
+                                       FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Text="100 %"/>
+                            <Slider x:Name="CloudOpacitySlider" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5"
+                                    IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center"
+                                    ValueChanged="CloudOpacity_Changed" AutomationProperties.Name="Viditeľnosť oblakov"
+                                    ToolTip="Viditeľnosť oblakov: 0 % = priehľadné, 100 % = plné"/>
+                        </DockPanel>
+                        <CheckBox x:Name="ChkLights" Style="{StaticResource Switch}" Content="Nočné svetlá miest" Click="Layer_Changed"/>
+                        <CheckBox x:Name="ChkAtmo" Style="{StaticResource Switch}" Content="Atmosféra" Click="Layer_Changed"/>
+                        <StackPanel x:Name="AtmoOptions" Margin="0,0,0,6">
+                            <WrapPanel x:Name="AtmoSwatches" Margin="0,2,0,6"/>
+                            <DockPanel>
+                                <TextBlock x:Name="AtmoStrengthLabel" DockPanel.Dock="Right" Width="38" TextAlignment="Right" FontSize="11"
+                                           FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Text="100 %"/>
+                                <Slider x:Name="AtmoStrengthSlider" Minimum="0" Maximum="150" SmallChange="5" LargeChange="10" TickFrequency="5"
+                                        IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center"
+                                        ValueChanged="AtmoStrength_Changed" AutomationProperties.Name="Viditeľnosť atmosféry"
+                                        ToolTip="Viditeľnosť atmosféry: 0 % = žiadna, 100 % = predvolená, 150 % = zvýraznená"/>
+                            </DockPanel>
+                        </StackPanel>
+                        <CheckBox x:Name="ChkStars" Style="{StaticResource Switch}" Content="Hviezdy" Click="Layer_Changed"/>
+                        <CheckBox x:Name="ChkGrid" Style="{StaticResource Switch}" Content="Mriežka (rovnobežky, poludníky)" Click="Layer_Changed"/>
+                        <CheckBox x:Name="ChkHome" Style="{StaticResource Switch}" Content="Značka mojej polohy" Click="Layer_Changed"/>
+                    </StackPanel>
+
+                    <!-- Moja poloha -->
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,22">
+                        <TextBlock Text="MOJA POLOHA" Style="{StaticResource SectionHeader}"/>
+                        <TextBlock x:Name="HomeName" FontSize="13" Text="Bratislava"/>
+                        <TextBlock x:Name="HomeCoords" Style="{StaticResource Mono}" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,2,0,8"/>
+                        <UniformGrid Columns="2">
+                            <Button Style="{StaticResource OutlineButton}" Content="Ísť na polohu" Click="GoHome_Click" Margin="0,0,4,0" HorizontalContentAlignment="Center"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="Zmeniť…" Click="ChangeHome_Click" Margin="4,0,0,0" HorizontalContentAlignment="Center"/>
+                        </UniformGrid>
+                    </StackPanel>
+
+                    <!-- Rozlíšenie -->
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,22">
+                        <TextBlock Text="ROZLÍŠENIE TEXTÚRY" Style="{StaticResource SectionHeader}"/>
+                        <Border Background="{StaticResource Input}" CornerRadius="8" Padding="3">
+                            <UniformGrid Columns="3">
+                                <RadioButton x:Name="Q2" Style="{StaticResource Segment}" GroupName="q" Content="5K" Click="Quality_Click" Tag="2" ToolTip="5400 px – najmenej pamäte grafickej karty"/>
+                                <RadioButton x:Name="Q1" Style="{StaticResource Segment}" GroupName="q" Content="10K" Click="Quality_Click" Tag="1" ToolTip="10800 px"/>
+                                <RadioButton x:Name="Q0" Style="{StaticResource Segment}" GroupName="q" Content="21K" Click="Quality_Click" Tag="0" ToolTip="21600 px – plné rozlíšenie NASA (500 m/pixel)"/>
+                            </UniformGrid>
+                        </Border>
+                        <TextBlock x:Name="TextureInfo" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+
+                    <!-- Ročné obdobie -->
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,22">
+                        <TextBlock Text="ROČNÉ OBDOBIE TEXTÚRY" Style="{StaticResource SectionHeader}"/>
+                        <Border Background="{StaticResource Input}" CornerRadius="8" Padding="3">
+                            <UniformGrid Columns="3">
+                                <RadioButton x:Name="SeasonAuto" Style="{StaticResource Segment}" GroupName="season" Content="Podľa dátumu" Click="Season_Click" Tag="0" ToolTip="Plynulé prelínanie podľa aktuálneho dátumu"/>
+                                <RadioButton x:Name="SeasonSummer" Style="{StaticResource Segment}" GroupName="season" Content="Leto" Click="Season_Click" Tag="1" ToolTip="Vždy letná textúra (júl) – bez snehu"/>
+                                <RadioButton x:Name="SeasonWinter" Style="{StaticResource Segment}" GroupName="season" Content="Zima" Click="Season_Click" Tag="2" ToolTip="Vždy zimná textúra (január)"/>
+                            </UniformGrid>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Zobrazenie (dole) -->
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <TextBlock Text="ZOBRAZENIE" Style="{StaticResource SectionHeader}"/>
+                        <Button Style="{StaticResource OutlineButton}" Click="GlobeOnly_Click" Margin="0,0,0,8" ToolTip="Skryje všetky ovládacie prvky. Späť: H alebo Esc">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="H" Style="{StaticResource Mono}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                <TextBlock Text="Len zemeguľa" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Button>
+                        <Button Style="{StaticResource OutlineButton}" Click="Fullscreen_Click" Margin="0,0,0,8">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="F11" Style="{StaticResource Mono}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                <TextBlock Text="Celá obrazovka" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Button>
+                        <Button Style="{StaticResource AccentButton}" Click="Wallpaper_Click" Margin="0,0,0,8" ToolTip="Zemeguľa sa nastaví ako tapeta Windows a pravidelne sa obnovuje. Ovládanie: ikona v oblasti oznámení.">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="W" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="#CFE0FF" VerticalAlignment="Center"/>
+                                <TextBlock Text="Použiť ako živú tapetu" Foreground="White" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Button>
+
+                        <Expander x:Name="WallpaperExpander" Foreground="{StaticResource TextSoft}" Margin="0,2,0,0">
+                            <Expander.Header>
+                                <TextBlock Text="Nastavenia tapety" FontSize="12" Foreground="{StaticResource TextSoft}"/>
+                            </Expander.Header>
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock Text="Monitor" FontSize="12" Foreground="{StaticResource Muted}"/>
+                                <StackPanel x:Name="MonitorList" Margin="0,4,0,8"/>
+                                <TextBlock Text="Obnovovanie" FontSize="12" Foreground="{StaticResource Muted}"/>
+                                <Border Background="{StaticResource Input}" CornerRadius="8" Padding="3" Margin="0,4,0,8">
+                                    <UniformGrid Columns="4" x:Name="RefreshGroup">
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="r" Content="30 s" Tag="30" Click="Refresh_Click"/>
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="r" Content="1 min" Tag="60" Click="Refresh_Click"/>
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="r" Content="2 min" Tag="120" Click="Refresh_Click"/>
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="r" Content="5 min" Tag="300" Click="Refresh_Click"/>
+                                    </UniformGrid>
+                                </Border>
+                                <TextBlock x:Name="GlobeSizeLabel" Text="Veľkosť zemegule: 85 %" FontSize="12" Foreground="{StaticResource Muted}"/>
+                                <Slider x:Name="GlobeSize" Minimum="40" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="GlobeSize_Changed" Style="{StaticResource DarkSlider}"/>
+                                <CheckBox x:Name="ChkAutostart" Style="{StaticResource Switch}" Content="Spustiť s Windows" Click="Autostart_Click"/>
+                                <CheckBox x:Name="ChkAutostartWallpaper" Style="{StaticResource Switch}" Content="…rovno ako tapeta" Click="Autostart_Click"/>
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+                </DockPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- ===================== HLAVNÁ PLOCHA ===================== -->
+        <Grid Grid.Column="1" x:Name="MainArea">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition x:Name="BottomRow" Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Grid x:Name="GlobeHost" Background="Black" ClipToBounds="True"
+                  MouseLeftButtonDown="Globe_MouseDown" MouseLeftButtonUp="Globe_MouseUp" MouseMove="Globe_MouseMove"
+                  MouseWheel="Globe_MouseWheel" SizeChanged="Globe_SizeChanged">
+                <Grid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem x:Name="MenuGlobeOnly" Header="Len zemeguľa (H)" Click="GlobeOnly_Click" IsCheckable="False"/>
+                        <MenuItem Header="Celá obrazovka (F11)" Click="Fullscreen_Click"/>
+                        <MenuItem Header="Použiť ako živú tapetu (W)" Click="Wallpaper_Click"/>
+                        <Separator/>
+                        <MenuItem Header="Vycentrovať na moju polohu" Click="GoHome_Click"/>
+                        <MenuItem Header="Geostacionárna výška" Click="ResetZoom_Click"/>
+                        <MenuItem Header="Návrat do živého času (L)" Click="Live_Click"/>
+                        <Separator/>
+                        <MenuItem x:Name="MenuClouds" Header="Oblačnosť (C)" IsCheckable="True" Click="MenuLayer_Click"/>
+                        <MenuItem x:Name="MenuLights" Header="Nočné svetlá" IsCheckable="True" Click="MenuLayer_Click"/>
+                        <MenuItem x:Name="MenuGrid" Header="Mriežka (G)" IsCheckable="True" Click="MenuLayer_Click"/>
+                    </ContextMenu>
+                </Grid.ContextMenu>
+
+                <gl:GLWpfControl x:Name="Gl" Render="Gl_Render"/>
+
+                <!-- značka mojej polohy -->
+                <Canvas x:Name="Overlay" IsHitTestVisible="False">
+                    <Grid x:Name="HomeMarker" Visibility="Collapsed">
+                        <Ellipse Width="14" Height="14" Stroke="#FBBF24" StrokeThickness="2" Fill="#40FBBF24"/>
+                        <TextBlock x:Name="HomeMarkerLabel" Margin="18,-2,0,0" FontSize="12" Foreground="#FDE68A">
+                            <TextBlock.Effect><DropShadowEffect BlurRadius="4" ShadowDepth="0" Opacity="0.9"/></TextBlock.Effect>
+                        </TextBlock>
+                    </Grid>
+                </Canvas>
+
+                <!-- ovládanie priblíženia -->
+                <StackPanel x:Name="ZoomButtons" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20">
+                    <Button Style="{StaticResource MapButton}" Content="+" Click="ZoomIn_Click" Margin="0,0,0,6" AutomationProperties.Name="Priblížiť" ToolTip="Priblížiť (+)"/>
+                    <Button Style="{StaticResource MapButton}" Content="−" Click="ZoomOut_Click" Margin="0,0,0,6" AutomationProperties.Name="Oddialiť" ToolTip="Oddialiť (−)"/>
+                    <Button Style="{StaticResource MapButton}" Content="◎" FontSize="14" Click="ResetZoom_Click" Margin="0,0,0,16" AutomationProperties.Name="Geostacionárna výška" ToolTip="Geostacionárna výška (35 786 km)"/>
+                    <Button Style="{StaticResource MapButton}" Click="Fullscreen_Click" Margin="0,0,0,6" AutomationProperties.Name="Celá obrazovka" ToolTip="Celá obrazovka (F11)">
+                        <TextBlock x:Name="FullscreenIcon" Text="&#xE740;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Button>
+                    <Button Style="{StaticResource MapButton}" Click="GlobeOnly_Click" AutomationProperties.Name="Len zemeguľa" ToolTip="Len zemeguľa – skryť ovládanie (H)">
+                        <TextBlock Text="&#xE7B3;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Button>
+                </StackPanel>
+
+                <!-- údaje -->
+                <StackPanel x:Name="Hud" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="20" IsHitTestVisible="False">
+                    <TextBlock x:Name="HudCenter" Style="{StaticResource Mono}" TextAlignment="Right" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="HudAlt" Style="{StaticResource Mono}" TextAlignment="Right" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="HudSun" Style="{StaticResource Mono}" TextAlignment="Right" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="HudHome" Style="{StaticResource Mono}" TextAlignment="Right"/>
+                </StackPanel>
+
+                <!-- načítavanie -->
+                <Border x:Name="LoadingPanel" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,20"
+                        Background="#CC0F141E" BorderBrush="{StaticResource InputBorder}" BorderThickness="1" CornerRadius="8" Padding="14,10" IsHitTestVisible="False">
+                    <StackPanel Width="280">
+                        <TextBlock x:Name="LoadingText" Text="Načítavam textúry Zeme…" FontSize="12" Foreground="{StaticResource TextSoft}"/>
+                        <ProgressBar x:Name="LoadingBar" Height="4" Margin="0,8,0,0" Minimum="0" Maximum="1" Foreground="{StaticResource Accent}" Background="#263044" BorderThickness="0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- chyba -->
+                <Border x:Name="ErrorPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520"
+                        Background="#E6141B28" BorderBrush="#B91C1C" BorderThickness="1" CornerRadius="10" Padding="20">
+                    <TextBlock x:Name="ErrorText" TextWrapping="Wrap" FontSize="13"/>
+                </Border>
+
+                <!-- nápoveda v režime "len zemeguľa" -->
+                <Border x:Name="GlobeOnlyHint" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28"
+                        Background="#B30F141E" CornerRadius="16" Padding="16,8" IsHitTestVisible="False">
+                    <TextBlock Text="Ovládanie skryté · H alebo Esc = zobraziť · pravé tlačidlo = menu" FontSize="12" Foreground="{StaticResource TextSoft}"/>
+                </Border>
+            </Grid>
+
+            <!-- ===================== SPODNÝ PANEL ===================== -->
+            <Border x:Name="BottomPanel" Grid.Row="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,1,0,0" Padding="20,18">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="24"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- mapa dňa a noci -->
+                    <Border Width="362" Height="182" CornerRadius="8" BorderBrush="{StaticResource InputBorder}" BorderThickness="1" ClipToBounds="True"
+                            ToolTip="Mapa dňa a noci – kliknutím presunieš pohľad">
+                        <Grid x:Name="MiniMapHost" Width="360" Height="180" Background="Black" Cursor="Hand" MouseLeftButtonDown="MiniMap_Click">
+                            <Image x:Name="MiniMap" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <Canvas x:Name="MiniMapOverlay" IsHitTestVisible="False">
+                                <Path x:Name="MiniFootprint" Stroke="#FBBF24" StrokeThickness="1.5"/>
+                                <Ellipse x:Name="MiniCenter" Width="6" Height="6" Fill="#FBBF24"/>
+                                <Ellipse x:Name="MiniSun" Width="11" Height="11" Fill="#FDE047">
+                                    <Ellipse.Effect><DropShadowEffect Color="#FDE047" BlurRadius="10" ShadowDepth="0"/></Ellipse.Effect>
+                                </Ellipse>
+                                <Ellipse x:Name="MiniHome" Width="7" Height="7" Stroke="White" StrokeThickness="1.5"/>
+                            </Canvas>
+                        </Grid>
+                    </Border>
+
+                    <!-- čas -->
+                    <StackPanel Grid.Column="2" VerticalAlignment="Top">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button x:Name="LiveButton" Click="Live_Click" Height="32" Padding="12,0" Margin="0,0,6,0" Cursor="Hand" FocusVisualStyle="{x:Null}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="b" CornerRadius="7" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                    <TextBlock x:Name="LiveText" Text="● Živý čas" FontSize="12"/>
+                                </Button>
+                                <RadioButton x:Name="Speed1" Style="{StaticResource SpeedToggle}" GroupName="speed" Content="×1" Tag="1" Click="Speed_Click" Margin="0,0,4,0"/>
+                                <RadioButton Style="{StaticResource SpeedToggle}" GroupName="speed" Content="×60" Tag="60" Click="Speed_Click" Margin="0,0,4,0" ToolTip="1 minúta za sekundu"/>
+                                <RadioButton Style="{StaticResource SpeedToggle}" GroupName="speed" Content="×600" Tag="600" Click="Speed_Click" Margin="0,0,4,0" ToolTip="10 minút za sekundu"/>
+                                <RadioButton Style="{StaticResource SpeedToggle}" GroupName="speed" Content="×3600" Tag="3600" Click="Speed_Click" ToolTip="1 hodina za sekundu"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                <TextBlock x:Name="ClockText" FontFamily="{StaticResource MonoFont}" FontSize="28" Text="00:00:00"/>
+                                <TextBlock x:Name="DateText" FontSize="13" Foreground="{StaticResource Muted}" Margin="12,0,0,5" VerticalAlignment="Bottom"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <Slider x:Name="TimeSlider" Style="{StaticResource TimeSlider}" Minimum="-24" Maximum="24" Value="0" Margin="0,14,0,0"
+                                ValueChanged="TimeSlider_ValueChanged" IsMoveToPointEnabled="True" SmallChange="0.25" LargeChange="1" AutomationProperties.Name="Posun času v hodinách"/>
+                        <Grid Margin="0,2,0,0">
+                            <TextBlock Text="−24 h" Style="{StaticResource Mono}" FontSize="11" Foreground="#6B778A" HorizontalAlignment="Left"/>
+                            <TextBlock Text="teraz" Style="{StaticResource Mono}" FontSize="11" Foreground="#6B778A" HorizontalAlignment="Center"/>
+                            <TextBlock Text="+24 h" Style="{StaticResource Mono}" FontSize="11" Foreground="#6B778A" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <TextBlock x:Name="OffsetText" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,8,0,0"
+                                   Text="Posúvaním si pozrieš osvetlenie v inom čase · návrat do živého času jedným klikom."/>
+                        <TextBlock FontSize="10.5" Foreground="#5E6A7D" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="Textúry: NASA Blue Marble Next Generation a Black Marble 2016 · Oblaky: obsahuje upravené dáta EUMETSAT (clouds.matteason.co.uk)"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

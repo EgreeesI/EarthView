@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <StartupObject>TexTool.Program</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\EarthView\Core\TextureFormat.cs" Link="Core\TextureFormat.cs" />
+    <Compile Include="..\..\src\EarthView\Core\EvtBuilder.cs" Link="Core\EvtBuilder.cs" />
+  </ItemGroup>
+</Project>

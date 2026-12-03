@@ -1,0 +1,12 @@
+bin/
+obj/
+publish/
+dist/
+downloads/
+data/
+*.user
+.vs/
+EarthView-prenosna/
+*.zip
+*.log
+settings.json
