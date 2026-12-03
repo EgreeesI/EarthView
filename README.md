@@ -1,83 +1,90 @@
 # EarthView
 
-Aplikácia pre Windows 11, ktorá zobrazuje Zem ako z vesmíru zo satelitu s **osvetlením Slnka v reálnom čase**, **živou oblačnosťou** a **nočnými svetlami miest**. Dá sa použiť aj ako **živá tapeta** pracovnej plochy.
+🇸🇰 [Slovenská verzia](README.sk.md)
 
-## Funkcie
+![EarthView](docs/screenshot.png)
 
-- **Realistické osvetlenie:** poloha Slnka sa počíta algoritmom NOAA (presnosť ~0,01°). Terminátor má mäkký súmrakový prechod, na vode je odlesk Slnka a atmosféra sa rozptyľuje na okraji disku.
-- **Vysoké rozlíšenie:** NASA Blue Marble Next Generation, 21 600 × 10 800 px (500 m na pixel). Zemeguľa sa vykresľuje per-pixel na grafickej karte, preto je ostrá pri každom priblížení.
-- **Ročné obdobia:** aplikácia plynule prelína medzi pribalenými mesiacmi (predvolene január a júl). Sneh a vegetácia tak zodpovedajú dátumu.
-- **Živé oblaky:** globálna mapa oblačnosti z družíc EUMETSAT sa aktualizuje každé 3 hodiny. Bez internetu sa použije posledná stiahnutá mapa.
-- **Nočné svetlá:** NASA Black Marble 2016.
-- **Voľba pohľadu:** ťahanie myšou, koliesko na priblíženie, dvojklik na vycentrovanie, vyhľadávanie mesta alebo súradníc, obľúbené pohľady a klik do mapy dňa a noci.
-- **Čas:** živý čas, posun o ±24 h a časozber ×60 / ×600 / ×3600.
-- **Moja poloha:** zadáva sa ručne. Zobrazí sa značka a čas východu a západu Slnka.
-- **Len zemeguľa** (kláves `H`): skryje všetky ovládacie prvky.
-- **Atmosféra:** rozptyl svetla s modrým oparom k okraju disku a žiariacim lemom; farba a viditeľnosť sa dajú nastaviť.
-- **Oblaky:** posuvník viditeľnosti (0–100 %) a tiene oblakov na povrchu.
-- **Živá tapeta** (kláves `W`): zemeguľa sa vykreslí v rozlíšení monitora a nastaví ako tapeta Windows; obnovuje sa každých 30 s – 5 min. Ovládanie je cez ikonu v oblasti oznámení. Dá sa spúšťať aj automaticky so štartom Windows.
+A Windows 11 app that shows the Earth as seen from a satellite in space, with **real-time sunlight**, **live cloud cover** and **city lights at night**. It can also run as a **live desktop wallpaper**.
 
-## Klávesové skratky
+> The user interface is currently in Slovak.
 
-| Kláves | Akcia |
+## Features
+
+- **Realistic lighting:** the Sun's position is computed with the NOAA algorithm (accuracy ~0.01°). The terminator has a soft twilight transition, water reflects a sun glint, and the atmosphere scatters light at the edge of the disc.
+- **High resolution:** NASA Blue Marble Next Generation, 21,600 × 10,800 px (500 m per pixel). The globe is ray-traced per pixel on the GPU, so it stays sharp at every zoom level.
+- **Seasons:** the app blends smoothly between the bundled months (January and July by default), so snow and vegetation match the date.
+- **Live clouds:** a global cloud map from EUMETSAT satellites, updated every 3 hours. Without internet the last downloaded map is used.
+- **City lights:** NASA Black Marble 2016.
+- **Choose your view:** drag to rotate, scroll to zoom, double-click to center, search for a city or coordinates, save favorite views, or click the day/night map.
+- **Time control:** live time, an offset of ±24 h, and time-lapse at ×60 / ×600 / ×3600.
+- **My location:** entered manually; shows a marker and local sunrise and sunset times.
+- **Globe only** (key `H`): hides all controls.
+- **Atmosphere:** light scattering with a blue haze toward the limb and a glowing rim; color and visibility are adjustable.
+- **Clouds:** visibility slider (0–100 %) and cloud shadows on the surface.
+- **Live wallpaper** (key `W`): the globe is rendered at the monitor's resolution and set as the Windows wallpaper, refreshed every 30 s – 5 min. Controlled from the tray icon; can start automatically with Windows.
+
+## Keyboard shortcuts
+
+| Key | Action |
 |---|---|
-| `H` | Len zemeguľa / zobraziť ovládanie |
-| `Esc` | Späť z režimu „len zemeguľa“ alebo celej obrazovky |
-| `F11` | Celá obrazovka |
-| `W` | Živá tapeta |
-| `F9` | Diagnostika (ladiace zobrazenia) |
-| `L` | Návrat do živého času |
-| `C` | Oblaky zap./vyp. |
-| `G` | Mriežka |
-| `+` / `−` | Priblíženie / oddialenie |
-| šípky | Otáčanie |
+| `H` | Globe only / show controls |
+| `Esc` | Leave globe-only or full-screen mode |
+| `F11` | Full screen |
+| `W` | Live wallpaper |
+| `F9` | Diagnostics (debug views) |
+| `L` | Back to live time |
+| `C` | Clouds on/off |
+| `G` | Grid |
+| `+` / `−` | Zoom in / out |
+| Arrow keys | Rotate |
 
-## Zostavenie (build)
+## Building
 
-Potrebuješ:
+You need:
 
-1. **Windows 10/11 x64** a grafickú kartu s OpenGL 3.3 (všetky bežné karty z posledných ~10 rokov).
+1. **Windows 10/11 x64** and a graphics card with OpenGL 3.3 (any common card from the last ~10 years).
 2. **.NET SDK 8**: `winget install Microsoft.DotNet.SDK.8`
-3. Voliteľne **Inno Setup 6** na inštalátor: `winget install JRSoftware.InnoSetup`
+3. Optionally **Inno Setup 6** for the installer: `winget install JRSoftware.InnoSetup`
 
-Potom v PowerShell v tomto priečinku spusti:
+Then run in PowerShell from this folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-Skript:
+The script:
 
-1. stiahne textúry NASA (~80 MB, iba prvýkrát),
-2. rozreže ich na dlaždice a skomprimuje do formátu BC1 s mipmapami (trvá niekoľko minút),
-3. skompiluje aplikáciu (self-contained, netreba inštalovať .NET runtime),
-4. vytvorí `dist\EarthView-Setup.exe` (alebo `dist\EarthView-portable.zip`, ak nie je Inno Setup).
+1. downloads the NASA textures (~80 MB, first run only),
+2. splits them into tiles and compresses them to BC1 with mipmaps (takes a few minutes),
+3. builds the app (self-contained, no .NET runtime needed on the target PC),
+4. creates `dist\EarthView-Setup.exe` (or `dist\EarthView-portable.zip` if Inno Setup is not installed).
 
-Ďalšie mesiace pridáš napríklad takto: `.\build.ps1 -Months 1,4,7,10`. Každý mesiac pridá ~155 MB.
+To bundle more months, for example: `.\build.ps1 -Months 1,4,7,10`. Each month adds ~155 MB.
 
-Na rýchly vývoj stačí po prvom behu skriptu otvoriť `EarthView.sln` vo Visual Studiu alebo spustiť `dotnet run --project src\EarthView`. Priečinok `data\` sa kopíruje automaticky.
+For quick development, after the first run of the script open `EarthView.sln` in Visual Studio or run `dotnet run --project src\EarthView`. The `data\` folder is copied automatically.
 
-## Štruktúra
+## Project structure
 
 ```
 src/EarthView/
-  Core/          výpočty polohy Slnka, kamera, formát textúr, nastavenia, zoznam miest
-  Rendering/     OpenGL renderer + shadery (globe.frag = celý vzhľad Zeme)
-  Services/      oblaky, živá tapeta (IDesktopWallpaper), ikona v oblasti oznámení, autoštart, záznam
-  MainWindow     rozhranie podľa návrhu B „Riadiace centrum“
-tools/TexTool/   príprava textúr pri builde
-installer/       skript Inno Setup
+  Core/          Sun position math, camera, texture format, settings, place list
+  Rendering/     OpenGL renderer + shaders (globe.frag = the whole look of the Earth)
+  Services/      clouds, live wallpaper (IDesktopWallpaper), tray icon, autostart, logging
+  MainWindow     user interface ("Mission Control" design)
+tools/TexTool/   texture preparation at build time
+installer/       Inno Setup script
+navrhy/          design mock-ups and preview renders
 ```
 
-Nastavenia sa ukladajú do `%APPDATA%\EarthView\settings.json` a cache oblakov do `%LOCALAPPDATA%\EarthView`.
+Settings are stored in `%APPDATA%\EarthView\settings.json` and the cloud cache in `%LOCALAPPDATA%\EarthView`.
 
-## Zdroje dát a licencie
+## Data sources and licenses
 
-- **NASA Blue Marble Next Generation** (Reto Stöckli, NASA Earth Observatory) a **NASA Black Marble 2016**: verejná doména (dielo vlády USA).
-- **Oblačnosť:** *Contains modified EUMETSAT data.* Spracováva projekt [live-cloud-maps](https://github.com/matteason/live-cloud-maps) (CC0). Aplikácia sťahuje najviac raz za 3 hodiny.
+- **NASA Blue Marble Next Generation** (Reto Stöckli, NASA Earth Observatory) and **NASA Black Marble 2016**: public domain (US Government work).
+- **Clouds:** *Contains modified EUMETSAT data.* Processed by the [live-cloud-maps](https://github.com/matteason/live-cloud-maps) project (CC0). The app downloads at most once every 3 hours.
 
-## Poznámky
+## Notes
 
-- **Režim tapety** používa oficiálne rozhranie Windows `IDesktopWallpaper`, takže funguje na všetkých verziách Windows 10/11 (aj 24H2+) a pre každý monitor zvlášť. Po ukončení sa vráti pôvodná tapeta.
-- **Diagnostika:** kláves `F9` prepína ladiace zobrazenia textúr; záznam o behu je v `earthview.log` vedľa programu. Shader v priečinku `shaders\` sa dá upravovať za behu.
-- Pri slabšej grafickej karte zvoľ v paneli rozlíšenie textúry 10K alebo 5K. Šetrí to pamäť grafickej karty: 21K ≈ 400 MB, 10K ≈ 100 MB.
+- **Wallpaper mode** uses the official Windows `IDesktopWallpaper` API, so it works on all versions of Windows 10/11 (including 24H2+) and on each monitor separately. The original wallpaper is restored on exit.
+- **Diagnostics:** `F9` cycles through texture debug views; a runtime log is written to `earthview.log` next to the program. The shader in the `shaders\` folder can be edited while the app is running.
+- On a weaker graphics card, choose the 10K or 5K texture resolution in the side panel. It saves GPU memory: 21K ≈ 400 MB, 10K ≈ 100 MB.

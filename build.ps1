@@ -1,13 +1,13 @@
 ﻿<#
 .SYNOPSIS
-  Zostaví EarthView: stiahne textúry NASA, pripraví ich, skompiluje aplikáciu a vytvorí inštalátor.
+  Builds EarthView: downloads the NASA textures, prepares them, compiles the app and creates the installer.
 
 .PARAMETER Months
-  Mesiace Blue Marble (1–12), ktoré sa pribalia. Aplikácia medzi nimi plynulo prelína podľa dátumu.
-  Každý mesiac pridá do inštalácie ~155 MB (21600 × 10800 px). Predvolene január a júl.
+  Blue Marble months (1–12) to bundle. The app blends smoothly between them based on the date.
+  Each month adds ~155 MB to the installation (21600 × 10800 px). Default: January and July.
 
 .PARAMETER SkipInstaller
-  Nevytvárať inštalátor (len priečinok publish\).
+  Do not create the installer (only the publish\ folder).
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\build.ps1
