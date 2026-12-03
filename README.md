@@ -85,7 +85,7 @@ Settings are stored in `%APPDATA%\EarthView\settings.json` and the cloud cache i
 
 ## License
 
-The source code is released under the [MIT License](LICENSE). The texture and cloud data come from third parties – see [LICENSE](LICENSE) for details.
+The source code is released under the [MIT License](LICENSE). The texture and cloud data come from third parties – see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Notes
 

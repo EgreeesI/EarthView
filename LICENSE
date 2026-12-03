@@ -19,12 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
--------------------------------------------------------------------------------
-Third-party data (not covered by the MIT license above):
-
-- NASA Blue Marble Next Generation and NASA Black Marble 2016 imagery:
-  public domain (U.S. Government work), courtesy NASA Earth Observatory.
-- Cloud maps: contain modified EUMETSAT data, processed by the
-  live-cloud-maps project (https://github.com/matteason/live-cloud-maps, CC0).
-- OpenTK and GLWpfControl: MIT License.

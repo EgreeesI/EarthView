@@ -82,7 +82,7 @@ Nastavenia sa ukladajú do `%APPDATA%\EarthView\settings.json` a cache oblakov d
 
 ## Licencia
 
-Zdrojový kód je zverejnený pod licenciou [MIT](LICENSE). Textúry a dáta o oblačnosti pochádzajú od tretích strán – podrobnosti sú v súbore [LICENSE](LICENSE).
+Zdrojový kód je zverejnený pod licenciou [MIT](LICENSE). Textúry a dáta o oblačnosti pochádzajú od tretích strán – podrobnosti sú v súbore [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Poznámky
 
