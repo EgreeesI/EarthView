@@ -1,6 +1,9 @@
-﻿; Inno Setup 6 – inštalátor EarthView (volá ho build.ps1)
+﻿; Inno Setup 6 - EarthView installer (called by build.ps1)
 #ifndef SourceDir
   #define SourceDir "..\publish"
+#endif
+#ifndef AppVersion
+  #define AppVersion "1.4.0"
 #endif
 #ifndef OutDir
   #define OutDir "..\dist"
@@ -9,15 +12,20 @@
 [Setup]
 AppId={{6B0E7D52-3C1A-4E59-9A0F-EA27F1C0B7E1}
 AppName=EarthView
-AppVersion=1.0.0
-AppPublisher=EarthView
-AppComments=Zemeguľa v reálnom čase s osvetlením Slnka a živými oblakmi
+AppVersion={#AppVersion}
+VersionInfoVersion={#AppVersion}
+AppVerName=EarthView {#AppVersion}
+AppPublisher=Igor Sopon
+AppPublisherURL=https://github.com/EgreeesI/EarthView
+AppSupportURL=https://github.com/EgreeesI/EarthView/issues
+AppComments=Real-time Earth globe with sunlight and live clouds
+LicenseFile=..\LICENSE
 DefaultDirName={autopf}\EarthView
 DefaultGroupName=EarthView
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir={#OutDir}
-OutputBaseFilename=EarthView-Setup
+OutputBaseFilename=EarthView-{#AppVersion}-Setup
 SetupIconFile=..\src\EarthView\Assets\earthview.ico
 UninstallDisplayIcon={app}\EarthView.exe
 Compression=lzma2/ultra64
@@ -30,19 +38,27 @@ WizardStyle=modern
 DisableProgramGroupPage=yes
 
 [Languages]
-Name: "slovak"; MessagesFile: "compiler:Languages\Slovak.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "slovak"; MessagesFile: "compiler:Languages\Slovak.isl"
+
+[CustomMessages]
+english.AutostartTask=Start EarthView as a live wallpaper when Windows starts
+slovak.AutostartTask=Spustiť EarthView ako živú tapetu pri štarte Windows
+english.MoreOptions=Additional options:
+slovak.MoreOptions=Ďalšie možnosti:
+english.WallpaperShortcut=EarthView - live wallpaper
+slovak.WallpaperShortcut=EarthView - živá tapeta
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
-Name: "autostart"; Description: "Spustiť EarthView ako živú tapetu pri štarte Windows"; GroupDescription: "Ďalšie možnosti:"; Flags: unchecked
+Name: "autostart"; Description: "{cm:AutostartTask}"; GroupDescription: "{cm:MoreOptions}"; Flags: unchecked
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\EarthView"; Filename: "{app}\EarthView.exe"
-Name: "{group}\EarthView – živá tapeta"; Filename: "{app}\EarthView.exe"; Parameters: "--wallpaper"
+Name: "{group}\{cm:WallpaperShortcut}"; Filename: "{app}\EarthView.exe"; Parameters: "--wallpaper"
 Name: "{autodesktop}\EarthView"; Filename: "{app}\EarthView.exe"; Tasks: desktopicon
 
 [Registry]

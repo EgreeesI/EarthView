@@ -20,6 +20,10 @@ public sealed class FrameParams
     public bool Clouds = true, Lights = true, Atmosphere = true, Grid, Stars = true;
     public float Exposure = 1f;
     public float CloudOpacity = 1f;
+    public bool MilkyWay = true;
+    public bool NightDark = true;
+    public float NightDarkness = 0.7f;
+    public float MilkyWayOpacity = 0.7f;
     public System.Numerics.Vector3 AtmoColor = new(0.17f, 0.42f, 1f);
     public float AtmoStrength = 1f;
     public float DayMix;
@@ -67,7 +71,7 @@ public sealed class GlobeRenderer : IDisposable
             _vao = GL.GenVertexArray();
 
             if (!HasExtension("GL_EXT_texture_compression_s3tc"))
-                InitError = "Grafická karta nepodporuje kompresiu textúr S3TC (DXT1).";
+                InitError = Loc.T("err.s3tc");
 
             try { GL.GetFloat((GetPName)GL_MAX_TEXTURE_MAX_ANISOTROPY, out _maxAniso); } catch { _maxAniso = 1f; }
             if (_maxAniso < 1f) _maxAniso = 1f;
@@ -200,7 +204,7 @@ public sealed class GlobeRenderer : IDisposable
                 sb.Append('\n');
                 return sb.ToString();
             }
-        throw new FileNotFoundException("Chýba shader " + name);
+        throw new FileNotFoundException("Shader not found: " + name);
     }
 
     static bool HasExtension(string name)
@@ -505,6 +509,10 @@ public sealed class GlobeRenderer : IDisposable
         GL.Uniform1(U("uAtmo_On"), f.Atmosphere ? 1 : 0);
         GL.Uniform1(U("uGrid_On"), f.Grid ? 1 : 0);
         GL.Uniform1(U("uStars_On"), f.Stars ? 1 : 0);
+        GL.Uniform1(U("uNightDark_On"), f.NightDark ? 1 : 0);
+        GL.Uniform1(U("uNightDarkness"), f.NightDarkness);
+        GL.Uniform1(U("uMilkyWay_On"), f.MilkyWay ? 1 : 0);
+        GL.Uniform1(U("uMilkyWayOpacity"), f.MilkyWayOpacity);
         GL.Uniform1(U("uExposure"), f.Exposure);
         GL.Uniform1(U("uCloudOpacity"), f.CloudOpacity);
         GL.Uniform3(U("uAtmoColor"), f.AtmoColor.X, f.AtmoColor.Y, f.AtmoColor.Z);

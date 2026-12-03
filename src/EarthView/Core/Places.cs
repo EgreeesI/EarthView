@@ -9,7 +9,10 @@ namespace EarthView.Core;
 
 public sealed record Place(string Name, string Country, double Lat, double Lon)
 {
-    public override string ToString() => $"{Name}, {Country}";
+    /// <summary>Názov v aktuálnom jazyku rozhrania.</summary>
+    public string DisplayName => Places.Localize(Name, Places.NameEn);
+    public string DisplayCountry => Places.Localize(Country, Places.CountryEn);
+    public override string ToString() => string.IsNullOrEmpty(Country) ? DisplayName : $"{DisplayName}, {DisplayCountry}";
 }
 
 /// <summary>Offline zoznam miest na vyhľadávanie + parsovanie súradníc.</summary>
@@ -59,6 +62,43 @@ public static class Places
         new("Južný pól","Antarktída",-90,0), new("Severný pól","Arktída",90,0),
     };
 
+    /// <summary>Anglické názvy (len tie, ktoré sa líšia od slovenských).</summary>
+    public static readonly Dictionary<string, string> NameEn = new()
+    {
+        ["Vysoké Tatry"] = "High Tatras", ["Praha"] = "Prague", ["Viedeň"] = "Vienna", ["Budapešť"] = "Budapest",
+        ["Varšava"] = "Warsaw", ["Krakov"] = "Kraków", ["Berlín"] = "Berlin", ["Mníchov"] = "Munich", ["Ženeva"] = "Geneva",
+        ["Paríž"] = "Paris", ["Londýn"] = "London", ["Brusel"] = "Brussels", ["Kodaň"] = "Copenhagen", ["Štokholm"] = "Stockholm",
+        ["Lisabon"] = "Lisbon", ["Rím"] = "Rome", ["Miláno"] = "Milan", ["Benátky"] = "Venice", ["Neapol"] = "Naples",
+        ["Atény"] = "Athens", ["Záhreb"] = "Zagreb", ["Ľubľana"] = "Ljubljana", ["Belehrad"] = "Belgrade", ["Bukurešť"] = "Bucharest",
+        ["Kyjev"] = "Kyiv", ["Ľvov"] = "Lviv", ["Užhorod"] = "Uzhhorod", ["Moskva"] = "Moscow", ["Petrohrad"] = "Saint Petersburg",
+        ["Káhira"] = "Cairo", ["Dubaj"] = "Dubai", ["Rijád"] = "Riyadh", ["Teherán"] = "Tehran", ["Bombaj"] = "Mumbai",
+        ["Dillí"] = "Delhi", ["Bengalúru"] = "Bengaluru", ["Káthmandu"] = "Kathmandu", ["Singapur"] = "Singapore",
+        ["Hongkong"] = "Hong Kong", ["Šanghaj"] = "Shanghai", ["Peking"] = "Beijing", ["Soul"] = "Seoul", ["Tokio"] = "Tokyo",
+        ["Mexiko"] = "Mexico City", ["Bogota"] = "Bogotá", ["Kilimandžáro"] = "Kilimanjaro", ["Kapské Mesto"] = "Cape Town",
+        ["Marrákeš"] = "Marrakesh", ["Madagaskar"] = "Madagascar", ["Grónsko"] = "Greenland",
+        ["Južný pól"] = "South Pole", ["Severný pól"] = "North Pole",
+    };
+
+    public static readonly Dictionary<string, string> CountryEn = new()
+    {
+        ["Slovensko"] = "Slovakia", ["Česko"] = "Czechia", ["Rakúsko"] = "Austria", ["Maďarsko"] = "Hungary", ["Poľsko"] = "Poland",
+        ["Nemecko"] = "Germany", ["Švajčiarsko"] = "Switzerland", ["Francúzsko"] = "France", ["Spojené kráľovstvo"] = "United Kingdom",
+        ["Írsko"] = "Ireland", ["Holandsko"] = "Netherlands", ["Belgicko"] = "Belgium", ["Dánsko"] = "Denmark", ["Nórsko"] = "Norway",
+        ["Švédsko"] = "Sweden", ["Fínsko"] = "Finland", ["Island"] = "Iceland", ["Španielsko"] = "Spain", ["Portugalsko"] = "Portugal",
+        ["Taliansko"] = "Italy", ["Grécko"] = "Greece", ["Chorvátsko"] = "Croatia", ["Slovinsko"] = "Slovenia", ["Srbsko"] = "Serbia",
+        ["Rumunsko"] = "Romania", ["Bulharsko"] = "Bulgaria", ["Ukrajina"] = "Ukraine", ["Rusko"] = "Russia", ["Turecko"] = "Turkey",
+        ["Izrael"] = "Israel", ["SAE"] = "UAE", ["Saudská Arábia"] = "Saudi Arabia", ["Irán"] = "Iran", ["Nepál"] = "Nepal",
+        ["Nepál/Čína"] = "Nepal/China", ["Thajsko"] = "Thailand", ["Singapur"] = "Singapore", ["Indonézia"] = "Indonesia",
+        ["Čína"] = "China", ["Južná Kórea"] = "South Korea", ["Japonsko"] = "Japan", ["Filipíny"] = "Philippines",
+        ["Austrália"] = "Australia", ["Nový Zéland"] = "New Zealand", ["Kanada"] = "Canada", ["Mexiko"] = "Mexico", ["Kuba"] = "Cuba",
+        ["Kolumbia"] = "Colombia", ["Brazília"] = "Brazil", ["Argentína"] = "Argentina", ["Čile"] = "Chile", ["Nigéria"] = "Nigeria",
+        ["Keňa"] = "Kenya", ["Tanzánia"] = "Tanzania", ["JAR"] = "South Africa", ["Maroko"] = "Morocco", ["Madagaskar"] = "Madagascar",
+        ["Grónsko"] = "Greenland", ["Antarktída"] = "Antarctica", ["Arktída"] = "Arctic",
+    };
+
+    public static string Localize(string sk, Dictionary<string, string> en) =>
+        Loc.IsEnglish && en.TryGetValue(sk, out var e) ? e : sk;
+
     static string Fold(string s)
     {
         var d = s.Normalize(NormalizationForm.FormD);
@@ -71,8 +111,10 @@ public static class Places
     {
         var q = Fold(query.Trim());
         if (q.Length == 0) return Enumerable.Empty<Place>();
-        return All.Select(p => (p, f: Fold(p.Name), c: Fold(p.Country)))
-                  .Where(x => x.f.Contains(q) || x.c.Contains(q))
+        // hľadá v slovenských aj anglických názvoch
+        return All.Select(p => (p, f: Fold(p.DisplayName), c: Fold(p.DisplayCountry), f2: Fold(p.Name + " " + p.Country + " "
+                                + (NameEn.TryGetValue(p.Name, out var ne) ? ne : "") + " " + (CountryEn.TryGetValue(p.Country, out var ce) ? ce : ""))))
+                  .Where(x => x.f.Contains(q) || x.c.Contains(q) || x.f2.Contains(q))
                   .OrderBy(x => x.f.StartsWith(q) ? 0 : 1).ThenBy(x => x.f)
                   .Take(max).Select(x => x.p);
     }
@@ -96,13 +138,14 @@ public static class Places
         lon = double.Parse(m.Groups[3].Value.Replace(',', '.'), CultureInfo.InvariantCulture);
         var ns = m.Groups[2].Value.ToUpperInvariant();
         var ew = m.Groups[4].Value.ToUpperInvariant();
-        if (ns == "J") lat = -Math.Abs(lat);                 // slovenské J = juh (S = sever, aj anglické S=South je nejednoznačné)
+        // slovensky S = sever, J = juh; anglicky N = north, S = south
+        if (ns == "J" || (ns == "S" && Loc.IsEnglish)) lat = -Math.Abs(lat);
         if (ew == "W" || ew == "Z") lon = -Math.Abs(lon);
         return lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
     }
 
-    public static string FormatLat(double lat) => $"{Math.Abs(lat).ToString("0.00", Sk)}° {(lat >= 0 ? "S" : "J")}";
-    public static string FormatLon(double lon) => $"{Math.Abs(lon).ToString("0.00", Sk)}° {(lon >= 0 ? "V" : "Z")}";
+    public static string FormatLat(double lat) => $"{Math.Abs(lat).ToString("0.00", Loc.Culture)}° {(lat >= 0 ? Loc.T("coord.N") : Loc.T("coord.S"))}";
+    public static string FormatLon(double lon) => $"{Math.Abs(lon).ToString("0.00", Loc.Culture)}° {(lon >= 0 ? Loc.T("coord.E") : Loc.T("coord.W"))}";
     public static string Format(double lat, double lon) => $"{FormatLat(lat)} · {FormatLon(lon)}";
     public static readonly CultureInfo Sk = CultureInfo.GetCultureInfo("sk-SK");
 }

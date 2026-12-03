@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using WinForms = System.Windows.Forms;
+using EarthView.Core;
 
 namespace EarthView.Services;
 
@@ -16,21 +17,21 @@ public sealed class TrayIcon : IDisposable
     {
         _win = win;
         var menu = new WinForms.ContextMenuStrip();
-        _miOpen = new WinForms.ToolStripMenuItem("Otvoriť EarthView", null, (_, _) => Open());
+        _miOpen = new WinForms.ToolStripMenuItem(Loc.T("tray.open"), null, (_, _) => Open());
         _miOpen.Font = new System.Drawing.Font(_miOpen.Font, System.Drawing.FontStyle.Bold);
-        _miWallpaper = new WinForms.ToolStripMenuItem("Živá tapeta", null, (_, _) => ToggleWallpaper()) { CheckOnClick = false };
-        _miClouds = new WinForms.ToolStripMenuItem("Oblačnosť", null, (_, _) => _win.Dispatcher.Invoke(() => { _win.SetClouds(!_win.CloudsOn); Update(); }));
+        _miWallpaper = new WinForms.ToolStripMenuItem(Loc.T("tray.wallpaper"), null, (_, _) => ToggleWallpaper()) { CheckOnClick = false };
+        _miClouds = new WinForms.ToolStripMenuItem(Loc.T("tray.clouds"), null, (_, _) => _win.Dispatcher.Invoke(() => { _win.SetClouds(!_win.CloudsOn); Update(); }));
         menu.Items.Add(_miOpen);
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add(_miWallpaper);
         menu.Items.Add(_miClouds);
         menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add(new WinForms.ToolStripMenuItem("Ukončiť", null, (_, _) => _win.Dispatcher.Invoke(_win.ExitApp)));
+        menu.Items.Add(new WinForms.ToolStripMenuItem(Loc.T("tray.exit"), null, (_, _) => _win.Dispatcher.Invoke(_win.ExitApp)));
         menu.Opening += (_, _) => Update();
 
         _icon = new WinForms.NotifyIcon
         {
-            Text = "EarthView – zemeguľa v reálnom čase",
+            Text = Loc.T("tray.tooltip"),
             ContextMenuStrip = menu,
             Visible = true,
             Icon = LoadIcon()
@@ -67,7 +68,7 @@ public sealed class TrayIcon : IDisposable
     {
         _miWallpaper.Checked = _win.IsWallpaper;
         _miClouds.Checked = _win.CloudsOn;
-        _miOpen.Text = _win.IsWallpaper ? "Otvoriť okno (ukončí tapetu)" : "Otvoriť EarthView";
+        _miOpen.Text = _win.IsWallpaper ? Loc.T("tray.openExit") : Loc.T("tray.open");
     }
 
     public void ShowBalloonOnce(string title, string text)

@@ -1,0 +1,158 @@
+{
+  "build.ps1": {
+    "mtime": 1796329720.5693758,
+    "seen": 1796329724.1466212,
+    "ast_hash": "8070c161f75c6a88caf1096aad67e655",
+    "semantic_hash": ""
+  },
+  "src/EarthView/App.xaml": {
+    "mtime": 1796329720.5667098,
+    "seen": 1796329724.1466281,
+    "ast_hash": "3c8b05711ec83d029ce35148d2158cb3",
+    "semantic_hash": ""
+  },
+  "src/EarthView/App.xaml.cs": {
+    "mtime": 1796329720.5667703,
+    "seen": 1796329724.1466367,
+    "ast_hash": "4cda45c3eb95ec570d10afa4a38477df",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Core/AppSettings.cs": {
+    "mtime": 1796329720.565571,
+    "seen": 1796329724.1466386,
+    "ast_hash": "e2cab16224294c28757b636ea6148f30",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Core/EvtBuilder.cs": {
+    "mtime": 1796329720.5656803,
+    "seen": 1796329724.1466398,
+    "ast_hash": "8971f02e38d5ad55dff041e3b4470a9c",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Core/Loc.cs": {
+    "mtime": 1796329720.5662642,
+    "seen": 1796329724.1466415,
+    "ast_hash": "24db4b5e4c3e474516af8e39078dceaf",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Core/Places.cs": {
+    "mtime": 1796329720.5659266,
+    "seen": 1796329724.1466427,
+    "ast_hash": "0d00c7749ce645cb3bced7814ab35e79",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Core/SunMath.cs": {
+    "mtime": 1796329720.5660026,
+    "seen": 1796329724.1466439,
+    "ast_hash": "1cd7a8aeef299b36fa9410669db36d7b",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Core/TextureFormat.cs": {
+    "mtime": 1796329720.5661168,
+    "seen": 1796329724.146645,
+    "ast_hash": "decfa84badb450dcb7dfb3ace9819663",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Core/ViewCamera.cs": {
+    "mtime": 1796329720.5662467,
+    "seen": 1796329724.1466465,
+    "ast_hash": "aa91fdffab534adf276f529201f7f47b",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Dialogs.cs": {
+    "mtime": 1796329720.567283,
+    "seen": 1796329724.1466475,
+    "ast_hash": "43e114192e7641367cd46e70879a1366",
+    "semantic_hash": ""
+  },
+  "src/EarthView/EarthView.csproj": {
+    "mtime": 1796329720.5673015,
+    "seen": 1796329724.146649,
+    "ast_hash": "01da91c4693da98c2dcba392c2d18091",
+    "semantic_hash": ""
+  },
+  "src/EarthView/MainWindow.xaml": {
+    "mtime": 1796329720.5673108,
+    "seen": 1796329724.14665,
+    "ast_hash": "d358d8b0be6eb3f6578241a089bf37c1",
+    "semantic_hash": ""
+  },
+  "src/EarthView/MainWindow.xaml.cs": {
+    "mtime": 1796329720.5673277,
+    "seen": 1796329724.1466508,
+    "ast_hash": "242429f760b1a8e468a342af0f1a13c8",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Rendering/GlobeRenderer.cs": {
+    "mtime": 1796329720.4806714,
+    "seen": 1796329724.1466522,
+    "ast_hash": "39f0119661099eb99a53fb24f52bde28",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Services/AutoStart.cs": {
+    "mtime": 1796329720.5647593,
+    "seen": 1796329724.1466532,
+    "ast_hash": "80514cdb922b747a6c4e768098c5bf35",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Services/CloudService.cs": {
+    "mtime": 1796329720.5620291,
+    "seen": 1796329724.1466587,
+    "ast_hash": "4046a9067b55a30b904bfd1a83649021",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Services/DarkTitleBar.cs": {
+    "mtime": 1796329720.5651085,
+    "seen": 1796329724.14666,
+    "ast_hash": "9977c4e1484714a8fc401255f1bfa20f",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Services/DesktopWallpaper.cs": {
+    "mtime": 1796329720.5653443,
+    "seen": 1796329724.1466615,
+    "ast_hash": "580a2f1b3ada3587a1ff9f8a3c3d97ab",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Services/Log.cs": {
+    "mtime": 1796329720.5654104,
+    "seen": 1796329724.1466627,
+    "ast_hash": "54d0d7f1890b2786f75ba80770c62a67",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Services/TrayIcon.cs": {
+    "mtime": 1796329720.5643702,
+    "seen": 1796329724.146664,
+    "ast_hash": "9116fe6402059bbdee8adecd38772834",
+    "semantic_hash": ""
+  },
+  "src/EarthView/Services/WallpaperHost.cs": {
+    "mtime": 1796329720.565491,
+    "seen": 1796329724.1466653,
+    "ast_hash": "1985d2cfeae5bff742d3caedb5eec380",
+    "semantic_hash": ""
+  },
+  "src/EarthView/TExtension.cs": {
+    "mtime": 1796329720.5674498,
+    "seen": 1796329724.1466663,
+    "ast_hash": "f24b89108a950a34194db5d510892423",
+    "semantic_hash": ""
+  },
+  "tools/TexTool/Program.cs": {
+    "mtime": 1796325503.045015,
+    "seen": 1796325518.510994,
+    "ast_hash": "c51a4d1ad738af2c43da2c3aa2114f2e",
+    "semantic_hash": ""
+  },
+  "tools/TexTool/TexTool.csproj": {
+    "mtime": 1796325503.045214,
+    "seen": 1796325518.5109954,
+    "ast_hash": "be868a970941b161d0f41826ecc52383",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1796325503.0455234,
+    "seen": 1796325518.5109968,
+    "ast_hash": "f3e07d28bfb3db9f1a57e37bb8ec0e99",
+    "semantic_hash": ""
+  }
+}

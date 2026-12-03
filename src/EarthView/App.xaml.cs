@@ -18,6 +18,12 @@ public partial class App : Application
         // len jedna inštancia – druhé spustenie len zobrazí existujúce okno
         _single = new Mutex(true, "EarthView_SingleInstance_8F2C", out bool first);
         _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "EarthView_Show_8F2C");
+        // po zmene jazyka: počkať, kým sa stará inštancia ukončí
+        if (!first && e.Args.Any(a => a.Equals("--restart", StringComparison.OrdinalIgnoreCase)))
+        {
+            try { first = _single.WaitOne(TimeSpan.FromSeconds(15)); }
+            catch (AbandonedMutexException) { first = true; }
+        }
         if (!first)
         {
             _showSignal.Set();
@@ -27,7 +33,7 @@ public partial class App : Application
 
         DispatcherUnhandledException += (_, ex) =>
         {
-            MessageBox.Show("Neočakávaná chyba:\n" + ex.Exception.Message, "EarthView", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(EarthView.Core.Loc.T("err.unexpected", ex.Exception.Message), "EarthView", MessageBoxButton.OK, MessageBoxImage.Error);
             ex.Handled = true;
         };
 

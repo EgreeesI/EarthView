@@ -1,0 +1,105 @@
+﻿EarthView – návod na spustenie na inom počítači
+===============================================
+
+EarthView zobrazuje Zem z vesmíru s osvetlením Slnka v reálnom čase,
+živou oblačnosťou a nočnými svetlami miest. Je to prenosná verzia:
+NETREBA nič inštalovať (ani .NET), stačí skopírovať priečinok.
+
+
+1. POŽIADAVKY
+-------------
+• Windows 10 alebo Windows 11, 64-bitové
+• Grafická karta s OpenGL 3.3 (každá bežná karta Intel, AMD alebo NVIDIA
+  z posledných ~10 rokov) a aktuálne ovládače grafickej karty
+• cca 600 MB voľného miesta na disku
+• Internet je potrebný iba na živé oblaky (bez neho sa použije záložná mapa)
+
+
+2. PRENOS NA INÝ POČÍTAČ
+------------------------
+1. Rozbaľ ZIP (alebo skopíruj CELÝ priečinok, napr. cez USB kľúč)
+   na cieľový počítač, napríklad do  C:\Programy\EarthView
+   alebo do priečinka Dokumenty.
+   Nekopíruj len samotný súbor EarthView.exe – potrebuje ostatné súbory
+   a priečinky „data“ a „shaders“.
+2. Ak priečinok prenášaš ako ZIP stiahnutý z internetu alebo e-mailu:
+   pred rozbalením klikni pravým tlačidlom na ZIP → Vlastnosti →
+   zaškrtni „Odblokovať“ → OK. Až potom rozbaľ.
+
+
+3. SPUSTENIE
+------------
+• Dvojklik na  „Start EarthView.cmd“            – otvorí okno aplikácie
+• Dvojklik na  „Start as wallpaper.cmd“         – rovno nastaví živú tapetu
+• Dvojklik na  „Create desktop shortcut.cmd“    – pridá ikonu na plochu
+
+Pri prvom spustení môže Windows zobraziť modré okno
+„Systém Windows ochránil váš počítač“ (program nie je digitálne podpísaný).
+Klikni na „Ďalšie informácie“ → „Spustiť aj tak“. Stačí to urobiť raz.
+
+Prvé načítanie textúr trvá niekoľko sekúnd (dole je ukazovateľ priebehu).
+
+
+4. PRVÉ NASTAVENIE
+------------------
+• Jazyk: v bočnom paneli „JAZYK / LANGUAGE“ → Slovenčina alebo English
+  (aplikácia sa reštartuje v novom jazyku).
+• Moja poloha: v bočnom paneli „MOJA POLOHA“ → „Zmeniť…“ → napíš mesto
+  a klikni „Nájsť“ (alebo zadaj súradnice) → „Uložiť“.
+• Slabší počítač / staršia grafika: „ROZLÍŠENIE TEXTÚRY“ prepni na 10K
+  alebo 5K (menej pamäte grafickej karty).
+• Nastavenia sa ukladajú pre každého používateľa zvlášť do
+  %APPDATA%\EarthView\settings.json (neprenášajú sa s priečinkom).
+
+
+5. OVLÁDANIE
+------------
+Myš:  ťahanie = otáčanie · koliesko = priblíženie · dvojklik = vycentrovať
+      pravé tlačidlo = menu · klik do mapy dňa a noci = presun pohľadu
+
+Klávesy:
+  H        len zemeguľa (skryť / zobraziť ovládanie)
+  F11      celá obrazovka        Esc   späť
+  W        živá tapeta
+  L        návrat do živého času
+  C        oblaky zap./vyp.      G     mriežka
+  + / −    priblíženie           šípky otáčanie
+
+
+6. ŽIVÁ TAPETA
+--------------
+• Tlačidlo „Použiť ako živú tapetu“ (alebo kláves W): okno sa skryje
+  a zemeguľa sa nastaví ako tapeta Windows; obnovuje sa každú minútu.
+• „Nastavenia tapety“: výber monitora, interval obnovovania,
+  veľkosť zemegule, spúšťanie spolu s Windows.
+• Ovládanie počas tapety: ikona zemegule v oblasti oznámení (pri hodinách)
+  → pravé tlačidlo → „Otvoriť okno“ alebo „Ukončiť“.
+• Po ukončení tapety alebo programu sa vráti pôvodná tapeta.
+
+
+7. ODSTRÁNENIE
+--------------
+1. Ukonči EarthView (ikona pri hodinách → Ukončiť) – tým sa vráti
+   pôvodná tapeta.
+2. Ak si zapol „Spustiť s Windows“, najprv ho v aplikácii vypni.
+3. Vymaž priečinok EarthView.
+4. Voliteľne vymaž aj  %APPDATA%\EarthView  a  %LOCALAPPDATA%\EarthView
+   (nastavenia, uložené oblaky a obrázky tapety).
+
+
+8. RIEŠENIE PROBLÉMOV
+---------------------
+• Čierne okno alebo hlásenie o OpenGL → aktualizuj ovládač grafickej karty
+  (stránka výrobcu: Intel / AMD / NVIDIA).
+• Zemeguľa bez povrchu → prepni rozlíšenie textúry na 10K alebo 5K.
+• Oblaky sa neaktualizujú → skontroluj internet; nová mapa je k dispozícii
+  každé 3 hodiny.
+• Podrobný záznam o behu je v súbore  EarthView\earthview.log
+  (pri hľadaní chyby ho pošli spolu s popisom problému:
+  https://github.com/EgreeesI/EarthView/issues).
+
+
+Zdroje dát: NASA Blue Marble Next Generation, NASA Black Marble 2016
+(verejná doména) · Oblaky: obsahuje upravené dáta EUMETSAT
+(clouds.matteason.co.uk)
+Zdrojový kód: https://github.com/EgreeesI/EarthView (licencia MIT)

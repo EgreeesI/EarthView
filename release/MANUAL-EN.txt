@@ -1,0 +1,102 @@
+﻿EarthView – getting started
+===========================
+
+EarthView shows the Earth from space with real-time sunlight, live clouds and
+city lights at night. This is a portable version: NOTHING needs to be installed
+(not even .NET) – just copy the folder.
+
+
+1. REQUIREMENTS
+---------------
+• Windows 10 or Windows 11, 64-bit
+• A graphics card with OpenGL 3.3 (any common Intel, AMD or NVIDIA card from
+  the last ~10 years) and up-to-date graphics drivers
+• About 600 MB of free disk space
+• Internet is only needed for live clouds (a fallback map is used without it)
+
+
+2. INSTALLATION
+---------------
+1. Extract the ZIP (or copy the whole folder) anywhere, e.g. C:\Programs\EarthView
+   or your Documents folder.
+   Do not copy just EarthView.exe – it needs the other files and the
+   "data" and "shaders" folders.
+2. If you downloaded the ZIP from the internet: before extracting, right-click
+   the ZIP → Properties → tick "Unblock" → OK. Then extract it.
+
+
+3. STARTING
+-----------
+• Double-click "Start EarthView.cmd"           – opens the app window
+• Double-click "Start as wallpaper.cmd"        – sets the live wallpaper directly
+• Double-click "Create desktop shortcut.cmd"   – adds an icon to the desktop
+
+On the first start Windows may show a blue "Windows protected your PC" window
+(the program is not digitally signed). Click "More info" → "Run anyway".
+You only need to do this once.
+
+Loading the textures takes a few seconds the first time (progress bar at the
+bottom).
+
+
+4. FIRST SETUP
+--------------
+• Language: side panel "LANGUAGE / JAZYK" → English or Slovenčina
+  (the app restarts in the new language).
+• My location: side panel "MY LOCATION" → "Change…" → type a city and click
+  "Find" (or enter coordinates) → "Save".
+• Slower PC / older graphics: switch "TEXTURE RESOLUTION" to 10K or 5K
+  (uses less GPU memory).
+• Settings are stored per user in %APPDATA%\EarthView\settings.json
+  (they are not copied with the folder).
+
+
+5. CONTROLS
+-----------
+Mouse:  drag = rotate · wheel = zoom · double-click = center
+        right click = menu · click the day/night map = move the view
+
+Keys:
+  H        globe only (hide / show controls)
+  F11      full screen           Esc   back
+  W        live wallpaper
+  L        back to live time
+  C        clouds on/off         G     grid
+  + / −    zoom                  arrows rotate
+
+
+6. LIVE WALLPAPER
+-----------------
+• "Use as live wallpaper" button (or the W key): the window hides and the
+  globe is set as the Windows wallpaper; it refreshes every minute.
+• "Wallpaper settings": monitor, refresh interval, globe size,
+  start with Windows.
+• While the wallpaper runs, use the globe icon in the notification area
+  (next to the clock) → right click → "Open window" or "Exit".
+• Your original wallpaper is restored when the wallpaper mode or the app ends.
+
+
+7. REMOVAL
+----------
+1. Exit EarthView (icon next to the clock → Exit) – this restores your
+   original wallpaper.
+2. If you enabled "Start with Windows", turn it off in the app first.
+3. Delete the EarthView folder.
+4. Optionally also delete %APPDATA%\EarthView and %LOCALAPPDATA%\EarthView
+   (settings, cached clouds and wallpaper images).
+
+
+8. TROUBLESHOOTING
+------------------
+• Black window or an OpenGL message → update your graphics driver
+  (Intel / AMD / NVIDIA website).
+• Globe without a surface → switch the texture resolution to 10K or 5K.
+• Clouds do not update → check the internet connection; a new map is
+  available every 3 hours.
+• A detailed log is written to EarthView\earthview.log (attach it when
+  reporting a problem: https://github.com/EgreeesI/EarthView/issues).
+
+
+Data: NASA Blue Marble Next Generation, NASA Black Marble 2016 (public domain)
+· Clouds: contains modified EUMETSAT data (clouds.matteason.co.uk)
+Source code: https://github.com/EgreeesI/EarthView (MIT License)

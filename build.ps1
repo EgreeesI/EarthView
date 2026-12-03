@@ -25,6 +25,10 @@ $data = Join-Path $root 'data'
 $pub  = Join-Path $root 'publish'
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $dl, $data, $dist | Out-Null
+# verzia aplikácie = <Version> v src\EarthView\EarthView.csproj (pozri CHANGELOG.md)
+$version = ([xml](Get-Content (Join-Path $root 'src\EarthView\EarthView.csproj') -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+if (-not $version) { $version = '0.0.0' }
+Write-Host "EarthView $version" -ForegroundColor Cyan
 
 function Step($t) { Write-Host ""; Write-Host "=== $t ===" -ForegroundColor Cyan }
 
@@ -98,7 +102,23 @@ if (-not (Test-Path $nightSmall)) { & $texExe preview $nightJpg $nightSmall --wi
 
 # --- 4. Kompilácia aplikácie -------------------------------------------------------
 Step '4/5 Kompilácia EarthView'
-if (Test-Path $pub) { Remove-Item -Recurse -Force $pub }
+# bežiaci EarthView z publish\ drží súbory – build by zlyhal
+$running = Get-Process -Name EarthView -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -and $_.Path.StartsWith($pub, [StringComparison]::OrdinalIgnoreCase) }
+if ($running) {
+    Write-Host 'EarthView z priečinka publish práve beží (možno ako živá tapeta v systémovej lište).' -ForegroundColor Yellow
+    throw 'Zatvor EarthView (pravý klik na ikonu v lište -> Ukončiť / Exit) a spusti build.ps1 znova.'
+}
+if (Test-Path $pub) {
+    # maže sa len obsah, nie samotný priečinok – ten môže byť otvorený v Prieskumníkovi alebo termináli
+    for ($i = 1; $i -le 5; $i++) {
+        try { Get-ChildItem -LiteralPath $pub -Force | Remove-Item -Recurse -Force -ErrorAction Stop; break }
+        catch {
+            if ($i -eq 5) { throw "Priečinok publish je zamknutý iným programom: $($_.Exception.Message)" }
+            Start-Sleep -Seconds 2
+        }
+    }
+}
 & dotnet publish (Join-Path $root 'src\EarthView\EarthView.csproj') -c Release -r win-x64 --self-contained true `
     -p:PublishSingleFile=false -p:DebugType=none -o $pub --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Kompilácia zlyhala' }
@@ -111,20 +131,56 @@ Write-Host "Aplikácia: $pub\EarthView.exe" -ForegroundColor Green
 # --- 5. Inštalátor -----------------------------------------------------------------
 Step '5/5 Inštalátor'
 if ($SkipInstaller) { Write-Host 'Preskočené (-SkipInstaller).'; exit 0 }
-$iscc = @(
-    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-    "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
-    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
-) | Where-Object { Test-Path $_ } | Select-Object -First 1
+function Get-InnoCompiler {
+    # 1) nainštalovaný Inno Setup 6
+    $found = @(
+        "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+        "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+        "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($found) { return $found }
+    # 2) prenosný Inno Setup z NuGet (bez inštalácie a bez admin práv) – stiahne sa raz do downloads\
+    $ver  = '6.7.1'
+    $dir  = Join-Path $dl "innosetup-$ver"
+    $exe  = Join-Path $dir 'tools\ISCC.exe'
+    if (Test-Path $exe) { return $exe }
+    try {
+        Write-Host "Sťahujem prenosný Inno Setup $ver (NuGet, ~15 MB)..."
+        New-Item -ItemType Directory -Force $dl | Out-Null
+        $pkg = Join-Path $dl "innosetup-$ver.zip"
+        Invoke-WebRequest -UseBasicParsing "https://api.nuget.org/v3-flatcontainer/tools.innosetup/$ver/tools.innosetup.$ver.nupkg" -OutFile $pkg
+        $sha = (Get-FileHash $pkg -Algorithm SHA256).Hash
+        if ($sha -ne '00A5A07E8A4BD3A30364CB579D744677B37ADFC22E365099CB01B8BD1E651828') { Remove-Item $pkg; throw "neplatný kontrolný súčet balíka ($sha)" }
+        if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+        Expand-Archive -Path $pkg -DestinationPath $dir -Force
+        Remove-Item $pkg -ErrorAction SilentlyContinue
+        if (Test-Path $exe) { return $exe }
+    } catch {
+        Write-Host "Stiahnutie Inno Setup zlyhalo: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+    return $null
+}
+
+# prenosný ZIP vzniká vždy (vhodný pre GitHub Release):
+#   koreň = spúšťacie skripty + manuály (release\), aplikácia v podpriečinku EarthView\
+$zip = Join-Path $dist "EarthView-$version-portable.zip"
+if (Test-Path $zip) { Remove-Item $zip }
+$stage = Join-Path ([IO.Path]::GetTempPath()) 'EarthView-portable'
+if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+New-Item -ItemType Directory -Force $stage | Out-Null
+Copy-Item $pub (Join-Path $stage 'EarthView') -Recurse
+Copy-Item (Join-Path $root 'release\*') $stage -Recurse
+Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD_PARTY_NOTICES.md') $stage
+Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
+Remove-Item -Recurse -Force $stage
+Write-Host "Prenosná verzia: $zip" -ForegroundColor Green
+
+$iscc = Get-InnoCompiler
 if ($iscc) {
-    & $iscc /Q "/DSourceDir=$pub" "/DOutDir=$dist" (Join-Path $root 'installer\EarthView.iss')
+    & $iscc /Q "/DSourceDir=$pub" "/DOutDir=$dist" "/DAppVersion=$version" (Join-Path $root 'installer\EarthView.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Inno Setup zlyhal' }
-    Write-Host "Inštalátor: $dist\EarthView-Setup.exe" -ForegroundColor Green
+    Write-Host "Inštalátor: $dist\EarthView-$version-Setup.exe" -ForegroundColor Green
 } else {
-    Write-Host 'Inno Setup 6 nie je nainštalovaný – vytváram prenosný ZIP.' -ForegroundColor Yellow
-    Write-Host '(Pre inštalátor: winget install JRSoftware.InnoSetup a spusti skript znova.)'
-    $zip = Join-Path $dist 'EarthView-portable.zip'
-    if (Test-Path $zip) { Remove-Item $zip }
-    Compress-Archive -Path (Join-Path $pub '*') -DestinationPath $zip -CompressionLevel Optimal
-    Write-Host "Prenosná verzia: $zip" -ForegroundColor Green
+    Write-Host 'Inštalátor sa nevytvoril (Inno Setup nie je k dispozícii). Prenosný ZIP je hotový.' -ForegroundColor Yellow
+    Write-Host '(Manuálne: winget install JRSoftware.InnoSetup a spusti skript znova.)'
 }

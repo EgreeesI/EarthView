@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using EarthView.Core;
 
 namespace EarthView.Services;
 
@@ -15,6 +16,9 @@ public sealed record CloudMap(byte[] Data, int Width, int Height, DateTime Times
 /// Sťahuje aktuálnu globálnu mapu oblačnosti (EUMETSAT, spracované projektom live-cloud-maps,
 /// aktualizácia každé 3 hodiny). Sťahuje najviac raz za 3 hodiny, ukladá do vyrovnávacej pamäte
 /// a bez internetu použije poslednú stiahnutú alebo pribalenú mapu.
+/// Oblasti mimo dosahu Meteosatu (Amerika, Pacifik, východná Ázia), ktoré zdroj vypĺňa len
+/// rozťahovaním okrajov, sa doplnia infračervenými snímkami GOES-East, GOES-West a Himawari
+/// z NASA GIBS.
 /// </summary>
 public sealed class CloudService : IDisposable
 {
@@ -42,6 +46,7 @@ public sealed class CloudService : IDisposable
 
     static int Normalize(int r) => r >= 8192 ? 8192 : r >= 4096 ? 4096 : 2048;
     string CachePath => Path.Combine(_cacheDir, $"clouds_{_resolution}.jpg");
+    string MixPath => Path.Combine(_cacheDir, $"clouds_{_resolution}_mix.png");
 
     public void Start()
     {
@@ -56,7 +61,7 @@ public sealed class CloudService : IDisposable
             while (!token.IsCancellationRequested)
             {
                 try { await RefreshIfDueAsync(token); } catch (OperationCanceledException) { break; }
-                catch (Exception ex) { Status?.Invoke("Oblaky: offline (" + ex.Message + ")"); }
+                catch (Exception ex) { Status?.Invoke(Loc.T("clouds.offline", ex.Message)); }
                 try { await Task.Delay(CheckInterval, token); } catch { break; }
             }
         }, token);
@@ -76,28 +81,41 @@ public sealed class CloudService : IDisposable
         {
             // povolíme nové stiahnutie len ak uplynul minimálny interval (šetrime server)
             var age = DateTime.UtcNow - File.GetLastWriteTimeUtc(CachePath);
-            if (age < MinInterval) { Status?.Invoke($"Oblaky sú aktuálne (pred {age.TotalMinutes:0} min)"); return; }
+            if (age < MinInterval) { Status?.Invoke(Loc.T("clouds.current", age.TotalMinutes.ToString("0"))); return; }
         }
         Start();
     }
 
     async Task LoadLocalAsync()
     {
-        string? path = File.Exists(CachePath) ? CachePath : (File.Exists(_bundledPath) ? _bundledPath : null);
-        if (path == null) { Status?.Invoke("Oblaky: zatiaľ nestiahnuté"); return; }
-        var map = await Task.Run(() => Decode(path, File.GetLastWriteTimeUtc(path), path == CachePath));
+        string? path = File.Exists(MixPath) && File.Exists(CachePath) &&
+                       File.GetLastWriteTimeUtc(MixPath) >= File.GetLastWriteTimeUtc(CachePath).AddMinutes(-1)
+            ? MixPath
+            : File.Exists(CachePath) ? CachePath : (File.Exists(_bundledPath) ? _bundledPath : null);
+        if (path == null) { Status?.Invoke(Loc.T("clouds.notYet")); return; }
+        bool cached = path != _bundledPath;
+        var map = await Task.Run(() => Decode(path, File.GetLastWriteTimeUtc(path), cached));
         if (map != null)
         {
-            if (path == CachePath) LastSuccessUtc = map.TimestampUtc;
+            if (cached) LastSuccessUtc = map.TimestampUtc;
             CloudsUpdated?.Invoke(map);
         }
     }
 
     async Task RefreshIfDueAsync(CancellationToken token)
     {
-        if (File.Exists(CachePath) && DateTime.UtcNow - File.GetLastWriteTimeUtc(CachePath) < MinInterval) return;
+        if (File.Exists(CachePath) && DateTime.UtcNow - File.GetLastWriteTimeUtc(CachePath) < MinInterval)
+        {
+            // základná mapa je aktuálna; ak ešte nemá doplnené oblasti mimo Meteosatu, doplň ich
+            if (!File.Exists(MixPath) || File.GetLastWriteTimeUtc(MixPath) < File.GetLastWriteTimeUtc(CachePath).AddMinutes(-1))
+            {
+                var cachedMap = Decode(CachePath, File.GetLastWriteTimeUtc(CachePath), true);
+                if (cachedMap != null) await PublishWithGeoAsync(cachedMap, token);
+            }
+            return;
+        }
 
-        Status?.Invoke("Oblaky: sťahujem aktuálnu mapu…");
+        Status?.Invoke(Loc.T("clouds.downloading"));
         string url = string.Format(UrlPattern, _resolution, _resolution / 2);
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         if (File.Exists(CachePath)) req.Headers.IfModifiedSince = File.GetLastWriteTimeUtc(CachePath);
@@ -105,7 +123,9 @@ public sealed class CloudService : IDisposable
         if (resp.StatusCode == System.Net.HttpStatusCode.NotModified)
         {
             File.SetLastWriteTimeUtc(CachePath, DateTime.UtcNow);
-            Status?.Invoke("Oblaky: bez zmeny");
+            // základ bez zmeny – obnov aspoň doplnenie z geostacionárnych družíc
+            var cachedMap = Decode(CachePath, File.GetLastWriteTimeUtc(CachePath), true);
+            if (cachedMap != null) await PublishWithGeoAsync(cachedMap, token);
             return;
         }
         resp.EnsureSuccessStatusCode();
@@ -116,12 +136,176 @@ public sealed class CloudService : IDisposable
 
         var stamp = resp.Content.Headers.LastModified?.UtcDateTime ?? DateTime.UtcNow;
         var map = Decode(tmp, stamp, true);
-        if (map == null) { File.Delete(tmp); throw new InvalidDataException("poškodený obrázok"); }
+        if (map == null) { File.Delete(tmp); throw new InvalidDataException("corrupt image"); }
         File.Move(tmp, CachePath, true);
         File.SetLastWriteTimeUtc(CachePath, DateTime.UtcNow);
         LastSuccessUtc = stamp;
-        CloudsUpdated?.Invoke(map);
-        Status?.Invoke($"Oblaky aktualizované {stamp.ToLocalTime():HH:mm}");
+        CloudsUpdated?.Invoke(map);          // hneď zobraz základ, doplnenie príde o chvíľu
+        await PublishWithGeoAsync(map, token);
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Doplnenie z NASA GIBS (GOES-East, GOES-West, Himawari – infračervený kanál 10,3 µm)
+    // ---------------------------------------------------------------------------------
+    const string GibsUrl = "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap" +
+        "&VERSION=1.3.0&LAYERS={0}&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH={1}&HEIGHT={2}&FORMAT=image/png&STYLES=&TIME={3}";
+
+    static readonly (string Layer, double SubLon)[] GeoSats =
+    {
+        ("GOES-East_ABI_Band13_Clean_Infrared", -75.2),
+        ("GOES-West_ABI_Band13_Clean_Infrared", -137.2),
+        ("Himawari_AHI_Band13_Clean_Infrared", 140.7),
+    };
+    // Meteosat 0° a Meteosat IODC 45,5° V – pokrytie základnej mapy
+    static readonly double[] MeteosatLons = { 0.0, 45.5 };
+
+    sealed record GeoImage(double SubLon, byte[] Value, bool[] Valid, int W, int H);
+
+    async Task PublishWithGeoAsync(CloudMap baseMap, CancellationToken token)
+    {
+        try
+        {
+            int gw = Math.Min(baseMap.Width, 4096), gh = gw / 2;
+            var geo = new System.Collections.Generic.List<GeoImage>();
+            foreach (var (layer, lon) in GeoSats)
+            {
+                var img = await FetchGeoAsync(layer, lon, gw, gh, token);
+                if (img != null) geo.Add(img);
+            }
+            if (geo.Count == 0) return;
+            var mixed = await Task.Run(() => Compose(baseMap, geo), token);
+            Directory.CreateDirectory(_cacheDir);
+            SaveGray(MixPath, mixed);
+            CloudsUpdated?.Invoke(mixed);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { Log.Write("GIBS: " + ex.Message); }
+    }
+
+    async Task<GeoImage?> FetchGeoAsync(string layer, double subLon, int w, int h, CancellationToken token)
+    {
+        // najnovší snímok býva ešte neúplný – skúšaj staršie, kým nie je disk pokrytý
+        foreach (int minutesBack in new[] { 40, 70, 100, 130, 190 })
+        {
+            var t = DateTime.UtcNow.AddMinutes(-minutesBack);
+            t = new DateTime(t.Year, t.Month, t.Day, t.Hour, t.Minute / 10 * 10, 0, DateTimeKind.Utc);
+            string url = string.Format(System.Globalization.CultureInfo.InvariantCulture, GibsUrl, layer, w, h,
+                t.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture));
+            try
+            {
+                var bytes = await _http.GetByteArrayAsync(url, token);
+                var img = DecodeGeo(bytes, subLon, w, h);
+                if (img != null) return img;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) { Log.Write($"GIBS {layer} {t:HH:mm}: {ex.Message}"); }
+        }
+        return null;
+    }
+
+    // Prevod farebnej palety GIBS (šedá = teplé, farebné = studené vrcholy oblakov) na stupnicu
+    // oblačnosti základnej mapy. Body krivky sú kalibrované porovnaním s Meteosatom v prekryve.
+    static readonly (double Gray, double Value)[] GrayCurve =
+    {
+        (0, 0), (88, 20), (97, 62), (108, 97), (119, 139), (130, 175), (146, 202), (161, 220), (177, 233), (190, 238), (255, 245)
+    };
+
+    static byte GrayToCloud(double g)
+    {
+        for (int i = 1; i < GrayCurve.Length; i++)
+            if (g <= GrayCurve[i].Gray)
+            {
+                var (g0, v0) = GrayCurve[i - 1]; var (g1, v1) = GrayCurve[i];
+                return (byte)Math.Round(v0 + (v1 - v0) * (g - g0) / (g1 - g0));
+            }
+        return 245;
+    }
+
+    static GeoImage? DecodeGeo(byte[] png, double subLon, int w, int h)
+    {
+        using var ms = new MemoryStream(png);
+        var dec = BitmapDecoder.Create(ms, BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnLoad);
+        BitmapSource src = dec.Frames[0];
+        if (src.Format != PixelFormats.Bgra32) src = new FormatConvertedBitmap(src, PixelFormats.Bgra32, null, 0);
+        if (src.PixelWidth != w || src.PixelHeight != h) return null;
+        var px = new byte[w * h * 4];
+        src.CopyPixels(px, w * 4, 0);
+        var val = new byte[w * h];
+        var ok = new bool[w * h];
+        int inside = 0, covered = 0;
+        double cosLimit = Math.Cos(60 * Math.PI / 180);
+        for (int y = 0; y < h; y++)
+        {
+            double lat = (90 - (y + 0.5) * 180.0 / h) * Math.PI / 180;
+            double cl = Math.Cos(lat);
+            for (int x = 0; x < w; x++)
+            {
+                int i = y * w + x, p = i * 4;
+                byte b = px[p], g = px[p + 1], r = px[p + 2], a = px[p + 3];
+                bool valid = a > 0;
+                if ((x & 7) == 0 && (y & 7) == 0)
+                {
+                    double lon = ((x + 0.5) * 360.0 / w - 180 - subLon) * Math.PI / 180;
+                    if (cl * Math.Cos(lon) > cosLimit) { inside++; if (valid) covered++; }
+                }
+                if (!valid) continue;
+                int mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b));
+                val[i] = mx - mn >= 24 ? (byte)245 : GrayToCloud((r + g + b) / 3.0);
+                ok[i] = true;
+            }
+        }
+        // neúplný snímok (chýbajúce dlaždice) radšej nepoužiť
+        if (inside == 0 || covered < inside * 0.95) return null;
+        return new GeoImage(subLon, val, ok, w, h);
+    }
+
+    static double Weight(double cosAngle)
+    {
+        double a = Math.Cos(76 * Math.PI / 180), b = Math.Cos(50 * Math.PI / 180);
+        double t = Math.Clamp((cosAngle - a) / (b - a), 0, 1);
+        return t * t;
+    }
+
+    static CloudMap Compose(CloudMap baseMap, System.Collections.Generic.List<GeoImage> geo)
+    {
+        int w = baseMap.Width, h = baseMap.Height;
+        var outData = new byte[w * h];
+        System.Threading.Tasks.Parallel.For(0, h, y =>
+        {
+            double lat = (90 - (y + 0.5) * 180.0 / h) * Math.PI / 180;
+            double cl = Math.Cos(lat);
+            for (int x = 0; x < w; x++)
+            {
+                double lonDeg = (x + 0.5) * 360.0 / w - 180;
+                double m = baseMap.Data[y * w + x];
+                double wm = 0;
+                foreach (double sl in MeteosatLons)
+                    wm = Math.Max(wm, Weight(cl * Math.Cos((lonDeg - sl) * Math.PI / 180)));
+                double num = wm * m, den = wm;
+                foreach (var g in geo)
+                {
+                    int gx = Math.Min(g.W - 1, x * g.W / w), gy = Math.Min(g.H - 1, y * g.H / h);
+                    int gi = gy * g.W + gx;
+                    if (!g.Valid[gi]) continue;
+                    double wg = Weight(cl * Math.Cos((lonDeg - g.SubLon) * Math.PI / 180));
+                    num += wg * g.Value[gi]; den += wg;
+                }
+                double v = den > 1e-4 ? num / den : m;
+                double t = Math.Min(den, 1.0);          // mimo dosahu všetkých družíc (póly) ostáva základ
+                outData[y * w + x] = (byte)Math.Round(v * t + m * (1 - t));
+            }
+        });
+        return new CloudMap(outData, w, h, baseMap.TimestampUtc, true);
+    }
+
+    static void SaveGray(string path, CloudMap map)
+    {
+        var bmp = BitmapSource.Create(map.Width, map.Height, 96, 96, PixelFormats.Gray8, null, map.Data, map.Width);
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(bmp));
+        string tmp = path + ".part";
+        using (var fs = File.Create(tmp)) enc.Save(fs);
+        File.Move(tmp, path, true);
     }
 
     static CloudMap? Decode(string path, DateTime stamp, bool live)

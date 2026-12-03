@@ -26,7 +26,7 @@ public sealed class FavoriteItem
 {
     public Favorite Fav { get; init; } = new();
     public string Name => Fav.Name;
-    public string Coords => $"{Math.Abs(Fav.Lat):0}° {(Fav.Lat >= 0 ? "S" : "J")} {Math.Abs(Fav.Lon):0}° {(Fav.Lon >= 0 ? "V" : "Z")}";
+    public string Coords => $"{Math.Abs(Fav.Lat):0}° {(Fav.Lat >= 0 ? Loc.T("coord.N") : Loc.T("coord.S"))} {Math.Abs(Fav.Lon):0}° {(Fav.Lon >= 0 ? Loc.T("coord.E") : Loc.T("coord.W"))}";
     public Brush Foreground { get; init; } = Brushes.White;
 }
 
@@ -77,8 +77,10 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
+        _s = AppSettings.Load();   // nastaví aj jazyk (Loc) – musí byť pred InitializeComponent
+        Loc.Init(_s.Language);
         InitializeComponent();
-        _s = AppSettings.Load();
+        Title = AppTitle;
         _cam.Lat = _s.ViewLat; _cam.Lon = _s.ViewLon; _cam.Distance = Math.Clamp(_s.ViewDistance, ViewCamera.MinDistance, ViewCamera.MaxDistance);
 
         if (!double.IsNaN(_s.WinLeft) && IsOnScreen(_s.WinLeft, _s.WinTop))
@@ -95,14 +97,13 @@ public partial class MainWindow : Window
         Gl.Start(new GLWpfControlSettings { MajorVersion = 3, MinorVersion = 3, RenderContinuously = false });
         _renderer.Initialize();
         if (!_renderer.Initialized || _renderer.InitError != null)
-            ShowError("Nepodarilo sa inicializovať OpenGL: " + (_renderer.InitError ?? "neznáma chyba") +
-                      "\nSkontroluj, či máš aktuálne ovládače grafickej karty.");
+            ShowError(Loc.T("err.opengl", _renderer.InitError ?? Loc.T("err.unknown")));
         _renderer.LoadProgress += (label, p) => Dispatcher.BeginInvoke(() => OnLoadProgress(label, p));
         _renderer.RedrawRequested += RequestRender;
         _renderer.ShaderReloaded += err => Dispatcher.BeginInvoke(() =>
         {
             if (err == null) ErrorPanel.Visibility = Visibility.Collapsed;
-            else ShowError("Chyba v shaderi (shaders\\globe.frag):\n" + err);
+            else ShowError(Loc.T("err.shader", err));
         });
 
         _clouds = new CloudService(_dataDir, _s.CloudResolution);
@@ -114,11 +115,11 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(() =>
             {
                 CloudStatus.Text = map.IsLive
-                    ? $"stav z {map.TimestampUtc.ToLocalTime():dd.MM. HH:mm} · EUMETSAT"
-                    : "záložná mapa (offline)";
+                    ? Loc.T("clouds.state", map.TimestampUtc.ToLocalTime().ToString("g", Loc.Culture))
+                    : Loc.T("clouds.fallback");
             });
         };
-        _clouds.Status += msg => Dispatcher.BeginInvoke(() => { if (!msg.StartsWith("Oblaky aktualizované")) CloudStatus.Text = msg.Replace("Oblaky: ", ""); });
+        _clouds.Status += msg => Dispatcher.BeginInvoke(() => { if (msg != null) CloudStatus.Text = msg; });
 
         _tick.Interval = TimeSpan.FromSeconds(1);
         _tick.Tick += (_, _) => OnTick();
@@ -137,6 +138,17 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- inicializácia
 
+    /// <summary>Verzia aplikácie (z EarthView.csproj, napr. 1.4.0).</summary>
+    public static string AppVersion
+    {
+        get
+        {
+            var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            return v == null ? "" : $"{v.Major}.{v.Minor}.{v.Build}";
+        }
+    }
+    static string AppTitle => $"EarthView {AppVersion}";
+
     void ApplySettingsToUi()
     {
         ChkClouds.IsChecked = _s.Clouds; ChkLights.IsChecked = _s.CityLights; ChkAtmo.IsChecked = _s.Atmosphere;
@@ -144,8 +156,14 @@ public partial class MainWindow : Window
         AtmoStrengthSlider.Value = Math.Round(Math.Clamp(_s.AtmoStrength, 0, 1.5) * 100);
         BuildAtmoSwatches();
         ChkGrid.IsChecked = _s.Grid; ChkStars.IsChecked = _s.Stars; ChkHome.IsChecked = _s.ShowHomeMarker;
+        ChkMilkyWay.IsChecked = _s.MilkyWay;
+        ChkNightDark.IsChecked = _s.NightDark;
+        NightDarkSlider.Value = Math.Round(Math.Clamp(_s.NightDarkness, 0, 1) * 100);
+        MilkyWayOpacitySlider.Value = Math.Round(Math.Clamp(_s.MilkyWayOpacity, 0, 1) * 100);
+        UpdateLayerOptions();
         (_s.TextureQuality switch { 1 => Q1, 2 => Q2, _ => Q0 }).IsChecked = true;
         (_s.SeasonMode switch { 1 => SeasonSummer, 2 => SeasonWinter, _ => SeasonAuto }).IsChecked = true;
+        (Loc.IsEnglish ? LangEn : LangSk).IsChecked = true;
         if (_s.WallpaperRefreshSeconds < 30) _s.WallpaperRefreshSeconds = 60;
         foreach (RadioButton rb in RefreshGroup.Children)
             rb.IsChecked = int.Parse((string)rb.Tag) == _s.WallpaperRefreshSeconds;
@@ -244,7 +262,7 @@ public partial class MainWindow : Window
         string nightPath = Path.Combine(_dataDir, "night.evt");
         if (_dayFiles.Count == 0 && !File.Exists(nightPath))
         {
-            ShowError("Chýbajú textúry Zeme (priečinok \"data\").\nVytvor ich skriptom build.ps1 – stiahne a pripraví dáta NASA.");
+            ShowError(Loc.T("err.noData"));
             LoadingPanel.Visibility = Visibility.Collapsed;
             return;
         }
@@ -274,7 +292,7 @@ public partial class MainWindow : Window
             catch (OperationCanceledException) { }
             catch (Exception ex)
             {
-                await Dispatcher.InvokeAsync(() => ShowError("Chyba pri načítaní textúr: " + ex.Message));
+                await Dispatcher.InvokeAsync(() => ShowError(Loc.T("err.load", ex.Message)));
             }
         });
     }
@@ -283,15 +301,15 @@ public partial class MainWindow : Window
 
     void OnLoadProgress(string label, double p)
     {
-        string what = label.StartsWith("night") ? "nočné svetlá" : "povrch Zeme (" + MonthName(label) + ")";
-        LoadingText.Text = $"Načítavam {what}… {p * 100:0} %";
+        string what = label.StartsWith("night") ? Loc.T("load.night") : Loc.T("load.surface", MonthName(label));
+        LoadingText.Text = Loc.T("load.progress", what, (p * 100).ToString("0"));
         LoadingBar.Value = (_loadIndex + p) / Math.Max(1, _loadTotal);
     }
 
     static string MonthName(string label)
     {
         if (label.Length >= 6 && int.TryParse(label.AsSpan(4, 2), out int m) && m is >= 1 and <= 12)
-            return Places.Sk.DateTimeFormat.MonthNames[m - 1];
+            return Loc.Culture.DateTimeFormat.MonthNames[m - 1];
         return label;
     }
 
@@ -300,13 +318,13 @@ public partial class MainWindow : Window
         int size = 21600 >> Math.Clamp(_s.TextureQuality, 0, 2);
         string months = _dayFiles.Count switch
         {
-            0 => "chýba denná textúra",
-            1 => "1 mesiac",
+            0 => Loc.T("tex.missingDay"),
+            1 => Loc.T("tex.oneMonth"),
             _ => _s.SeasonMode switch
             {
-                1 => "stále leto",
-                2 => "stále zima",
-                _ => $"{_dayFiles.Count} mesiace · plynulé striedanie ročných období"
+                1 => Loc.T("tex.alwaysSummer"),
+                2 => Loc.T("tex.alwaysWinter"),
+                _ => Loc.T("tex.months", _dayFiles.Count)
             }
         };
         TextureInfo.Text = $"{size} × {size / 2} px · {months}";
@@ -346,6 +364,8 @@ public partial class MainWindow : Window
         _frame.Clouds = _s.Clouds; _frame.Lights = _s.CityLights; _frame.Atmosphere = _s.Atmosphere;
         _frame.CloudOpacity = (float)Math.Clamp(_s.CloudOpacity, 0, 1);
         _frame.AtmoColor = AtmoVector(_s.AtmoColor); _frame.AtmoStrength = (float)Math.Clamp(_s.AtmoStrength, 0, 1.5);
+        _frame.NightDark = _s.NightDark; _frame.NightDarkness = (float)Math.Clamp(_s.NightDarkness, 0, 1);
+        _frame.MilkyWay = _s.MilkyWay; _frame.MilkyWayOpacity = (float)Math.Clamp(_s.MilkyWayOpacity, 0, 1);
         _frame.Grid = _s.Grid; _frame.Stars = _s.Stars; _frame.Exposure = (float)_s.Exposure;
         var (_, _, mix) = SeasonPair(sim);
         _frame.DayMix = mix;
@@ -373,11 +393,11 @@ public partial class MainWindow : Window
         var sim = SimUtc;
         var local = sim.ToLocalTime();
         ClockText.Text = local.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
-        var tzName = TimeZoneInfo.Local.IsDaylightSavingTime(local) ? "letný čas" : "zimný čas";
-        DateText.Text = local.ToString("dddd d. MMMM yyyy", Places.Sk) + " · " + tzName;
+        var tzName = TimeZoneInfo.Local.IsDaylightSavingTime(local) ? Loc.T("time.dst") : Loc.T("time.std");
+        DateText.Text = local.ToString(Loc.T("time.dateFormat"), Loc.Culture) + " · " + tzName;
 
         bool live = _offset == TimeSpan.Zero && _speed == 1;
-        LiveText.Text = live ? "● Živý čas" : "○ Späť na živý čas";
+        LiveText.Text = live ? Loc.T("time.live") : Loc.T("time.backToLive");
         LiveText.Foreground = live ? (Brush)FindResource("Live") : (Brush)FindResource("TextSoft");
         LiveButton.BorderBrush = live ? new SolidColorBrush(Color.FromRgb(0x16, 0xA3, 0x4A)) : (Brush)FindResource("InputBorder");
         LiveButton.Background = live ? new SolidColorBrush(Color.FromArgb(0x26, 0x16, 0xA3, 0x4A)) : Brushes.Transparent;
@@ -385,10 +405,10 @@ public partial class MainWindow : Window
         {
             double h = _offset.TotalHours;
             OffsetText.Text = _speed > 1
-                ? $"Časozber ×{_speed:0} · posun {h:+0.0;-0.0} h (slučka ±24 h)"
-                : $"Zobrazený čas je posunutý o {h:+0.0;-0.0;0} h oproti skutočnosti.";
+                ? Loc.T("time.timelapse", _speed.ToString("0"), h.ToString("+0.0;-0.0", Loc.Culture))
+                : Loc.T("time.offset", h.ToString("+0.0;-0.0;0", Loc.Culture));
         }
-        else OffsetText.Text = "Posúvaním si pozrieš osvetlenie v inom čase · návrat do živého času jedným klikom.";
+        else OffsetText.Text = Loc.T("time.hint");
 
         UpdateHud();
         if (_mapDirty || (DateTime.UtcNow - _lastMapUpdate).TotalSeconds > 30) UpdateMiniMap();
@@ -403,18 +423,18 @@ public partial class MainWindow : Window
 
     void UpdateHud()
     {
-        HudCenter.Text = $"STRED POHĽADU  {Places.Format(_cam.Lat, _cam.Lon)}";
-        HudAlt.Text = $"VÝŠKA  {_cam.AltitudeKm.ToString("N0", Places.Sk)} km" +
-                      (Math.Abs(_cam.Distance - ViewCamera.GeoDistance) < 0.01 ? " (geostacionárna)" : "");
+        HudCenter.Text = $"{Loc.T("hud.center")}  {Places.Format(_cam.Lat, _cam.Lon)}";
+        HudAlt.Text = $"{Loc.T("hud.alt")}  {_cam.AltitudeKm.ToString("N0", Loc.Culture)} km" +
+                      (Math.Abs(_cam.Distance - ViewCamera.GeoDistance) < 0.01 ? Loc.T("hud.geo") : "");
         var (sl, so) = SunMath.Subsolar(SimUtc);
-        HudSun.Text = $"SLNKO V ZENITE  {Places.Format(sl, so)}";
+        HudSun.Text = $"{Loc.T("hud.sun")}  {Places.Format(sl, so)}";
         var tz = TimeZoneInfo.Local;
         var local = TimeZoneInfo.ConvertTimeFromUtc(SimUtc, tz);
         var (rise, set) = SunMath.SunriseSunset(local, _s.HomeLat, _s.HomeLon, tz);
         string fmt(DateTime? d) => d.HasValue ? TimeZoneInfo.ConvertTimeFromUtc(d.Value, tz).ToString("HH:mm") : "—";
         HudHome.Text = rise == null && set == null
-            ? $"{_s.HomeName.ToUpper(Places.Sk)}  polárny deň/noc"
-            : $"{_s.HomeName.ToUpper(Places.Sk)}  ☀↑ {fmt(rise)}  ☀↓ {fmt(set)}";
+            ? $"{_s.HomeName.ToUpper(Loc.Culture)}  {Loc.T("hud.polar")}"
+            : $"{_s.HomeName.ToUpper(Loc.Culture)}  ☀↑ {fmt(rise)}  ☀↓ {fmt(set)}";
     }
 
     void UpdateOverlays()
@@ -634,8 +654,8 @@ public partial class MainWindow : Window
             case Key.F11: ToggleFullscreen(); break;
             case Key.F9:
                 _renderer.DebugMode = (_renderer.DebugMode + 1) % 5;
-                Title = _renderer.DebugMode == 0 ? "EarthView"
-                    : "EarthView – diagnostika: " + new[] { "", "denná textúra", "textúra oblakov", "nočná textúra", "neplatné hodnoty (NaN = červená)" }[_renderer.DebugMode];
+                Title = _renderer.DebugMode == 0 ? AppTitle
+                    : Loc.T("debug.title", new[] { "", Loc.T("debug.day"), Loc.T("debug.clouds"), Loc.T("debug.night"), Loc.T("debug.nan") }[_renderer.DebugMode]);
                 RequestRender();
                 break;
             case Key.W: EnterWallpaper(); break;
@@ -724,7 +744,7 @@ public partial class MainWindow : Window
         var text = SearchBox.Text;
         var items = new List<object>();
         if (Places.TryParseCoordinates(text, out double la, out double lo))
-            items.Add(new Place("Súradnice " + Places.Format(la, lo), "", la, lo));
+            items.Add(new Place(Loc.T("search.coords", Places.Format(la, lo)), "", la, lo));
         items.AddRange(Places.Search(text));
         SearchResults.ItemsSource = items;
         SearchPopup.IsOpen = items.Count > 0 && SearchBox.IsKeyboardFocused;
@@ -771,7 +791,7 @@ public partial class MainWindow : Window
 
     void AddFavorite_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new TextPrompt("Pridať obľúbený pohľad", "Názov pohľadu:", NearestPlaceName(_cam.Lat, _cam.Lon)) { Owner = this };
+        var dlg = new TextPrompt(Loc.T("fav.dlgTitle"), Loc.T("fav.dlgLabel"), NearestPlaceName(_cam.Lat, _cam.Lon)) { Owner = this };
         if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.Value))
         {
             _s.Favorites.Add(new Favorite { Name = dlg.Value.Trim(), Lat = Math.Round(_cam.Lat, 3), Lon = Math.Round(_cam.Lon, 3), Distance = _cam.Distance });
@@ -783,13 +803,25 @@ public partial class MainWindow : Window
     {
         var v = SunMath.ToVec(lat, lon);
         var best = Places.All.OrderByDescending(p => Vector3.Dot(SunMath.ToVec(p.Lat, p.Lon), v)).First();
-        return Vector3.Dot(SunMath.ToVec(best.Lat, best.Lon), v) > 0.995 ? best.Name : "Môj pohľad";
+        return Vector3.Dot(SunMath.ToVec(best.Lat, best.Lon), v) > 0.995 ? best.DisplayName : Loc.T("fav.defaultName");
+    }
+
+    /// <summary>Posuvniky a volby vrstvy su sede a neaktivne, ked je vrstva vypnuta.</summary>
+    void UpdateLayerOptions()
+    {
+        static void Set(FrameworkElement el, bool on) { el.IsEnabled = on; el.Opacity = on ? 1.0 : 0.35; }
+        Set(CloudOptions, ChkClouds.IsChecked == true);
+        Set(AtmoOptions, ChkAtmo.IsChecked == true);
+        Set(NightDarkOptions, ChkNightDark.IsChecked == true);
+        Set(MilkyWayOptions, ChkMilkyWay.IsChecked == true);
     }
 
     void Layer_Changed(object sender, RoutedEventArgs e)
     {
         _s.Clouds = ChkClouds.IsChecked == true; _s.CityLights = ChkLights.IsChecked == true;
         _s.Atmosphere = ChkAtmo.IsChecked == true; _s.Grid = ChkGrid.IsChecked == true;
+        _s.NightDark = ChkNightDark.IsChecked == true;
+        _s.MilkyWay = ChkMilkyWay.IsChecked == true;
         _s.Stars = ChkStars.IsChecked == true; _s.ShowHomeMarker = ChkHome.IsChecked == true;
         LayersChanged();
     }
@@ -804,8 +836,8 @@ public partial class MainWindow : Window
     // ---------------- farba a viditeľnosť atmosféry
     static readonly (string hex, string name)[] AtmoPresets =
     {
-        ("#2B6BFF", "Modrá (predvolená)"), ("#4DA6FF", "Svetlomodrá"), ("#1E3FFF", "Sýta modrá"),
-        ("#33CCE6", "Tyrkysová"), ("#8C66FF", "Fialová"), ("#E6EEFF", "Biela"),
+        ("#2B6BFF", Loc.T("atmo.blue")), ("#4DA6FF", Loc.T("atmo.lightBlue")), ("#1E3FFF", Loc.T("atmo.deepBlue")),
+        ("#33CCE6", Loc.T("atmo.turquoise")), ("#8C66FF", Loc.T("atmo.violet")), ("#E6EEFF", Loc.T("atmo.white")),
     };
 
     static Color ParseHex(string hex)
@@ -829,7 +861,7 @@ public partial class MainWindow : Window
         foreach (var (hex, name) in AtmoPresets)
             AtmoSwatches.Children.Add(MakeSwatch(ParseHex(hex), name, string.Equals(hex, _s.AtmoColor, StringComparison.OrdinalIgnoreCase), () => SetAtmoColor(hex)));
         // vlastná farba
-        var b = MakeSwatch(custom ? ParseHex(_s.AtmoColor) : Colors.Transparent, "Vlastná farba…", custom, PickAtmoColor);
+        var b = MakeSwatch(custom ? ParseHex(_s.AtmoColor) : Colors.Transparent, Loc.T("atmo.custom"), custom, PickAtmoColor);
         if (!custom) b.Content = new TextBlock { Text = "…", Foreground = (Brush)FindResource("TextSoft"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         AtmoSwatches.Children.Add(b);
     }
@@ -883,6 +915,24 @@ public partial class MainWindow : Window
         SaveViewSoon();
     }
 
+    void NightDark_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        NightDarkLabel.Text = $"{e.NewValue:0} %";
+        if (!IsLoaded) return;
+        _s.NightDarkness = e.NewValue / 100.0;
+        RequestRender();
+        SaveViewSoon();
+    }
+
+    void MilkyWayOpacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        MilkyWayOpacityLabel.Text = $"{e.NewValue:0} %";
+        if (!IsLoaded) return;
+        _s.MilkyWayOpacity = e.NewValue / 100.0;
+        RequestRender();
+        SaveViewSoon();
+    }
+
     void CloudOpacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         CloudOpacityLabel.Text = $"{e.NewValue:0} %";
@@ -899,6 +949,7 @@ public partial class MainWindow : Window
     void LayersChanged()
     {
         SyncMenuChecks();
+        UpdateLayerOptions();
         _mapDirty = true;
         UpdateMiniMap();
         UpdateOverlays();
@@ -928,6 +979,30 @@ public partial class MainWindow : Window
             _s.Save();
             UpdateHomeUi(); UpdateHud(); UpdateOverlays(); RequestRender();
         }
+    }
+
+    void Language_Click(object sender, RoutedEventArgs e)
+    {
+        string lang = (string)((FrameworkElement)sender).Tag;
+        if (lang == Loc.Lang) return;
+        _s.Language = lang;
+        _s.Save();
+        // otázka v novom jazyku
+        string prev = Loc.Lang; Loc.Init(lang);
+        string title = Loc.T("lang.restartTitle"), text = Loc.T("lang.restartText");
+        Loc.Init(prev);
+        if (MessageBox.Show(this, text, title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            RestartApp();
+    }
+
+    /// <summary>Spustí aplikáciu znova (s rovnakým režimom tapety) a túto ukončí.</summary>
+    void RestartApp()
+    {
+        string exe = Environment.ProcessPath ?? System.Diagnostics.Process.GetCurrentProcess().MainModule!.FileName;
+        string args = "--restart" + (_wallpaper ? " --wallpaper" : "");
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, args) { UseShellExecute = false }); }
+        catch (Exception ex) { Log.Write("Restart: " + ex.Message); return; }
+        ExitApp();
     }
 
     void Season_Click(object sender, RoutedEventArgs e)
@@ -993,7 +1068,7 @@ public partial class MainWindow : Window
         BottomPanel.Visibility = vis;
         ZoomButtons.Visibility = vis;
         Hud.Visibility = vis;
-        MenuGlobeOnly.Header = on ? "Zobraziť ovládanie (H)" : "Len zemeguľa (H)";
+        MenuGlobeOnly.Header = on ? Loc.T("menu.showControls") : Loc.T("menu.globeOnly");
         if (on && showHint)
         {
             GlobeOnlyHint.Visibility = Visibility.Visible;
@@ -1047,7 +1122,7 @@ public partial class MainWindow : Window
         var monitors = DesktopWallpaper.GetMonitors();
         if (monitors.Count == 0)
         {
-            MessageBox.Show(this, "Nepodarilo sa získať zoznam monitorov pre tapetu.", "EarthView", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.T("err.monitors"), "EarthView", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         // zapamätať pôvodné tapety (ak to nie sú naše vlastné obrázky)
@@ -1067,8 +1142,7 @@ public partial class MainWindow : Window
         Hide();
         _tick.Interval = TimeSpan.FromSeconds(Math.Max(30, _s.WallpaperRefreshSeconds));
         _tray?.Update();
-        _tray?.ShowBalloonOnce("EarthView beží ako živá tapeta",
-            $"Tapeta sa obnovuje každých {RefreshLabel()}. Ovládanie nájdeš pod ikonou zemegule pri hodinách.");
+        _tray?.ShowBalloonOnce(Loc.T("wp.balloonTitle"), Loc.T("wp.balloonText", RefreshLabel()));
         UpdateWallpaperSoon();
     }
 
@@ -1114,7 +1188,7 @@ public partial class MainWindow : Window
                 var f = new FrameParams
                 {
                     Camera = cam, TimeUtc = sim, Clouds = _s.Clouds, CloudOpacity = (float)Math.Clamp(_s.CloudOpacity, 0, 1), AtmoColor = AtmoVector(_s.AtmoColor), AtmoStrength = (float)Math.Clamp(_s.AtmoStrength, 0, 1.5), Lights = _s.CityLights, Atmosphere = _s.Atmosphere,
-                    Grid = _s.Grid, Stars = _s.Stars, Exposure = (float)_s.Exposure, DayMix = mix
+                    Grid = _s.Grid, Stars = _s.Stars, NightDark = _s.NightDark, NightDarkness = (float)Math.Clamp(_s.NightDarkness, 0, 1), MilkyWay = _s.MilkyWay, MilkyWayOpacity = (float)Math.Clamp(_s.MilkyWayOpacity, 0, 1), Exposure = (float)_s.Exposure, DayMix = mix
                 };
                 byte[] px = _renderer.RenderOffscreen(w, h, f);
                 var bmp = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgr32, null, px, w * 4);
@@ -1160,7 +1234,7 @@ public partial class MainWindow : Window
     void BuildMonitorList()
     {
         MonitorList.Children.Clear();
-        var items = new List<(int idx, string label)> { (-1, "Všetky monitory") };
+        var items = new List<(int idx, string label)> { (-1, Loc.T("wp.allMonitors")) };
         foreach (var m in DesktopWallpaper.GetMonitors()) items.Add((m.Index, m.ToString()));
         foreach (var (idx, label) in items)
         {
@@ -1188,7 +1262,7 @@ public partial class MainWindow : Window
 
     void GlobeSize_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        GlobeSizeLabel.Text = $"Veľkosť zemegule: {e.NewValue:0} %";
+        GlobeSizeLabel.Text = Loc.T("wp.size", e.NewValue.ToString("0"));
         if (!IsLoaded) return;
         _s.WallpaperGlobeScale = e.NewValue / 100.0;
         _s.Save();

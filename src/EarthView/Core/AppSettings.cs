@@ -23,6 +23,8 @@ public sealed class AppSettings
     public double ViewDistance { get; set; } = ViewCamera.GeoDistance;
 
     // vrstvy
+    /// <summary>"sk", "en" alebo prázdne (= podľa jazyka Windows)</summary>
+    public string Language { get; set; } = "";
     public bool Clouds { get; set; } = true;
     /// <summary>Viditeľnosť oblakov 0..1</summary>
     public double CloudOpacity { get; set; } = 1.0;
@@ -33,6 +35,10 @@ public sealed class AppSettings
     public bool Atmosphere { get; set; } = true;
     public bool Grid { get; set; } = false;
     public bool Stars { get; set; } = true;
+    public bool MilkyWay { get; set; } = true;
+    public bool NightDark { get; set; } = true;
+    public double NightDarkness { get; set; } = 0.7;
+    public double MilkyWayOpacity { get; set; } = 0.7;
     public bool ShowHomeMarker { get; set; } = true;
     public double Exposure { get; set; } = 1.0;
 
@@ -86,6 +92,7 @@ public sealed class AppSettings
                 var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Json);
                 if (s != null)
                 {
+                    Loc.Init(s.Language);
                     if (!s.FavoritesTrimmed)
                     {
                         // jednorazovo: zo starých 10 predvolieb ponechať len 3 (vlastné pohľady zostanú)
@@ -100,6 +107,7 @@ public sealed class AppSettings
             }
         }
         catch { /* poškodený súbor – použijeme predvolené */ }
+        Loc.Init(null);
         return new AppSettings { Favorites = DefaultFavorites(), FavoritesTrimmed = true };
     }
 
@@ -115,9 +123,9 @@ public sealed class AppSettings
 
     public static List<Favorite> DefaultFavorites() => new()
     {
-        new() { Name = "Európa", Lat = 48, Lon = 15 },
-        new() { Name = "Atlantik", Lat = 20, Lon = -30 },
-        new() { Name = "Severná Amerika", Lat = 40, Lon = -100 },
+        new() { Name = Loc.T("favdef.europe"), Lat = 48, Lon = 15 },
+        new() { Name = Loc.T("favdef.atlantic"), Lat = 20, Lon = -30 },
+        new() { Name = Loc.T("favdef.namerica"), Lat = 40, Lon = -100 },
     };
 
     /// <summary>Pôvodné predvolené pohľady (verzia s 10 položkami) – na jednorazové skrátenie zoznamu.</summary>
