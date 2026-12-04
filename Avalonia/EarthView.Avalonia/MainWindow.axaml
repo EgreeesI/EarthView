@@ -1,0 +1,304 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:EarthView"
+        x:Class="EarthView.MainWindow"
+        Title="EarthView" Width="1440" Height="900" MinWidth="900" MinHeight="600"
+        Icon="avares://EarthView/Assets/earthview.ico">
+  <Grid Name="RootGrid" ColumnDefinitions="300,*">
+
+    <!-- ===================== BOČNÝ PANEL ===================== -->
+    <Border Name="Sidebar" Background="{StaticResource Panel}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,0,1,0">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="20">
+
+          <!-- Hľadanie -->
+          <StackPanel Margin="0,0,0,22">
+            <TextBlock Classes="section" Text="{l:T search.header}"/>
+            <TextBox Name="SearchBox" Classes="dark" Watermark="{l:T search.placeholder}" ToolTip.Tip="{l:T search.tip}"/>
+            <Popup Name="SearchPopup" PlacementTarget="{Binding #SearchBox}" Placement="Bottom" IsLightDismissEnabled="True" Width="260">
+              <Border Background="#141B28" BorderBrush="{StaticResource InputBorder}" BorderThickness="1" CornerRadius="7" Margin="0,4,0,0" Padding="4">
+                <StackPanel Name="SearchResults"/>
+              </Border>
+            </Popup>
+          </StackPanel>
+
+          <!-- Obľúbené -->
+          <StackPanel Margin="0,0,0,22">
+            <TextBlock Classes="section" Text="{l:T fav.header}"/>
+            <StackPanel Name="FavoritesList"/>
+            <Button Classes="flat" Name="AddFavoriteButton" Margin="0,4,0,0">
+              <TextBlock Text="{l:T fav.add}" Foreground="{StaticResource Muted}"/>
+            </Button>
+          </StackPanel>
+
+          <!-- Vrstvy -->
+          <StackPanel Margin="0,0,0,22">
+            <TextBlock Classes="section" Text="{l:T layers.header}"/>
+
+            <DockPanel Classes="layerRow">
+              <ToggleSwitch Name="ChkClouds" Classes="layer" DockPanel.Dock="Right"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{l:T layers.clouds}"/>
+                <TextBlock Name="CloudStatus" FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+              </StackPanel>
+            </DockPanel>
+            <DockPanel Name="CloudOptions" Margin="0,0,0,6">
+              <TextBlock Name="CloudOpacityLabel" Classes="pct" DockPanel.Dock="Right" Text="100 %"/>
+              <Slider Name="CloudOpacitySlider" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5"
+                      IsSnapToTickEnabled="True" ToolTip.Tip="{l:T layers.cloudsVisTip}"/>
+            </DockPanel>
+
+            <DockPanel Classes="layerRow">
+              <ToggleSwitch Name="ChkLights" Classes="layer" DockPanel.Dock="Right"/>
+              <TextBlock Text="{l:T layers.lights}" VerticalAlignment="Center"/>
+            </DockPanel>
+
+            <DockPanel Classes="layerRow">
+              <ToggleSwitch Name="ChkNightDark" Classes="layer" DockPanel.Dock="Right"/>
+              <TextBlock Text="{l:T layers.nightdark}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <DockPanel Name="NightDarkOptions" Margin="0,0,0,6">
+              <TextBlock Name="NightDarkLabel" Classes="pct" DockPanel.Dock="Right" Text="70 %"/>
+              <Slider Name="NightDarkSlider" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5"
+                      IsSnapToTickEnabled="True" ToolTip.Tip="{l:T layers.nightdarkVisTip}"/>
+            </DockPanel>
+
+            <DockPanel Classes="layerRow">
+              <ToggleSwitch Name="ChkAtmo" Classes="layer" DockPanel.Dock="Right"/>
+              <TextBlock Text="{l:T layers.atmo}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <StackPanel Name="AtmoOptions" Margin="0,0,0,6">
+              <WrapPanel Name="AtmoSwatches" Margin="0,2,0,6"/>
+              <DockPanel>
+                <TextBlock Name="AtmoStrengthLabel" Classes="pct" DockPanel.Dock="Right" Text="100 %"/>
+                <Slider Name="AtmoStrengthSlider" Minimum="0" Maximum="150" SmallChange="5" LargeChange="10" TickFrequency="5"
+                        IsSnapToTickEnabled="True" ToolTip.Tip="{l:T layers.atmoVisTip}"/>
+              </DockPanel>
+            </StackPanel>
+
+            <DockPanel Classes="layerRow">
+              <ToggleSwitch Name="ChkStars" Classes="layer" DockPanel.Dock="Right"/>
+              <TextBlock Text="{l:T layers.stars}" VerticalAlignment="Center"/>
+            </DockPanel>
+
+            <DockPanel Classes="layerRow">
+              <ToggleSwitch Name="ChkMilkyWay" Classes="layer" DockPanel.Dock="Right"/>
+              <TextBlock Text="{l:T layers.milkyway}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <DockPanel Name="MilkyWayOptions" Margin="0,0,0,6">
+              <TextBlock Name="MilkyWayOpacityLabel" Classes="pct" DockPanel.Dock="Right" Text="70 %"/>
+              <Slider Name="MilkyWayOpacitySlider" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5"
+                      IsSnapToTickEnabled="True" ToolTip.Tip="{l:T layers.milkywayVisTip}"/>
+            </DockPanel>
+
+            <DockPanel Classes="layerRow">
+              <ToggleSwitch Name="ChkGrid" Classes="layer" DockPanel.Dock="Right"/>
+              <TextBlock Text="{l:T layers.grid}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <DockPanel Classes="layerRow">
+              <ToggleSwitch Name="ChkHome" Classes="layer" DockPanel.Dock="Right"/>
+              <TextBlock Text="{l:T layers.home}" VerticalAlignment="Center"/>
+            </DockPanel>
+          </StackPanel>
+
+          <!-- Moja poloha -->
+          <StackPanel Margin="0,0,0,22">
+            <TextBlock Classes="section" Text="{l:T home.header}"/>
+            <TextBlock Name="HomeName" FontSize="13" Text="Bratislava"/>
+            <TextBlock Name="HomeCoords" Classes="mono" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,2,0,8"/>
+            <UniformGrid Columns="2">
+              <Button Name="GoHomeButton" Classes="outline center" Content="{l:T home.go}" Margin="0,0,4,0"/>
+              <Button Name="ChangeHomeButton" Classes="outline center" Content="{l:T home.change}" Margin="4,0,0,0"/>
+            </UniformGrid>
+          </StackPanel>
+
+          <!-- Rozlíšenie -->
+          <StackPanel Margin="0,0,0,22">
+            <TextBlock Classes="section" Text="{l:T tex.header}"/>
+            <Border Background="{StaticResource Input}" CornerRadius="8" Padding="3">
+              <UniformGrid Columns="3">
+                <RadioButton Name="Q2" Classes="segment" GroupName="q" Content="5K" Tag="2" ToolTip.Tip="{l:T tex.5k}"/>
+                <RadioButton Name="Q1" Classes="segment" GroupName="q" Content="10K" Tag="1" ToolTip.Tip="10800 px"/>
+                <RadioButton Name="Q0" Classes="segment" GroupName="q" Content="21K" Tag="0" ToolTip.Tip="{l:T tex.21k}"/>
+              </UniformGrid>
+            </Border>
+            <TextBlock Name="TextureInfo" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+          </StackPanel>
+
+          <!-- Ročné obdobie -->
+          <StackPanel Margin="0,0,0,22">
+            <TextBlock Classes="section" Text="{l:T season.header}"/>
+            <Border Background="{StaticResource Input}" CornerRadius="8" Padding="3">
+              <UniformGrid Columns="3">
+                <RadioButton Name="SeasonAuto" Classes="segment" GroupName="season" Content="{l:T season.auto}" Tag="0" ToolTip.Tip="{l:T season.autoTip}"/>
+                <RadioButton Name="SeasonSummer" Classes="segment" GroupName="season" Content="{l:T season.summer}" Tag="1" ToolTip.Tip="{l:T season.summerTip}"/>
+                <RadioButton Name="SeasonWinter" Classes="segment" GroupName="season" Content="{l:T season.winter}" Tag="2" ToolTip.Tip="{l:T season.winterTip}"/>
+              </UniformGrid>
+            </Border>
+          </StackPanel>
+
+          <!-- Jazyk -->
+          <StackPanel Margin="0,0,0,22">
+            <TextBlock Classes="section" Text="{l:T lang.header}"/>
+            <Border Background="{StaticResource Input}" CornerRadius="8" Padding="3">
+              <UniformGrid Columns="2">
+                <RadioButton Name="LangSk" Classes="segment" GroupName="lang" Content="Slovenčina" Tag="sk"/>
+                <RadioButton Name="LangEn" Classes="segment" GroupName="lang" Content="English" Tag="en"/>
+              </UniformGrid>
+            </Border>
+          </StackPanel>
+
+          <!-- Zobrazenie -->
+          <StackPanel Margin="0,8,0,0">
+            <TextBlock Classes="section" Text="{l:T view.header}"/>
+            <Button Name="GlobeOnlyButton" Classes="outline" Margin="0,0,0,8" ToolTip.Tip="{l:T view.globeOnlyTip}">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="H" Classes="mono" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                <TextBlock Text="{l:T view.globeOnly}" VerticalAlignment="Center"/>
+              </DockPanel>
+            </Button>
+            <Button Name="FullscreenButton" Classes="outline" Margin="0,0,0,8">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="F11" Classes="mono" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                <TextBlock Text="{l:T view.fullscreen}" VerticalAlignment="Center"/>
+              </DockPanel>
+            </Button>
+            <Button Name="AdvancedButton" Classes="outline" Margin="0,0,0,8" ToolTip.Tip="{l:T adv.title}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="⚙" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBlock Text="{l:T adv.button}" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <!-- ===================== HLAVNÁ PLOCHA ===================== -->
+    <Grid Grid.Column="1" Name="MainArea" RowDefinitions="*,Auto">
+
+      <Panel Name="GlobeHost" Background="Black" ClipToBounds="True" Cursor="Arrow">
+        <Panel.ContextMenu>
+          <ContextMenu>
+            <MenuItem Name="MenuGlobeOnly" Header="{l:T menu.globeOnly}"/>
+            <MenuItem Name="MenuFullscreen" Header="{l:T menu.fullscreen}"/>
+            <Separator/>
+            <MenuItem Name="MenuCenterHome" Header="{l:T menu.centerHome}"/>
+            <MenuItem Name="MenuGeo" Header="{l:T menu.geo}"/>
+            <MenuItem Name="MenuLive" Header="{l:T menu.live}"/>
+            <Separator/>
+            <MenuItem Name="MenuClouds" Header="{l:T menu.clouds}" ToggleType="CheckBox"/>
+            <MenuItem Name="MenuLights" Header="{l:T menu.lights}" ToggleType="CheckBox"/>
+            <MenuItem Name="MenuGrid" Header="{l:T menu.grid}" ToggleType="CheckBox"/>
+            <Separator/>
+            <MenuItem Name="MenuAdvanced" Header="{l:T adv.button}"/>
+          </ContextMenu>
+        </Panel.ContextMenu>
+
+        <l:GlobeGlControl Name="Gl"/>
+
+        <!-- značka mojej polohy -->
+        <Canvas Name="Overlay" IsHitTestVisible="False">
+          <StackPanel Name="HomeMarker" Orientation="Horizontal" IsVisible="False">
+            <Ellipse Width="14" Height="14" Stroke="#FBBF24" StrokeThickness="2" Fill="#40FBBF24"/>
+            <TextBlock Name="HomeMarkerLabel" Margin="4,-2,0,0" FontSize="12" Foreground="#FDE68A">
+              <TextBlock.Effect><DropShadowEffect BlurRadius="4" OffsetX="0" OffsetY="0" Opacity="0.9" Color="Black"/></TextBlock.Effect>
+            </TextBlock>
+          </StackPanel>
+        </Canvas>
+
+        <!-- ovládanie priblíženia -->
+        <StackPanel Name="ZoomButtons" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20">
+          <Button Name="ZoomInButton" Classes="map" Content="+" Margin="0,0,0,6" ToolTip.Tip="{l:T btn.zoomInTip}"/>
+          <Button Name="ZoomOutButton" Classes="map" Content="−" Margin="0,0,0,6" ToolTip.Tip="{l:T btn.zoomOutTip}"/>
+          <Button Name="ResetZoomButton" Classes="map" Content="◎" FontSize="15" Margin="0,0,0,16" ToolTip.Tip="{l:T btn.geoTip}"/>
+          <Button Name="MapFullscreenButton" Classes="map" Margin="0,0,0,6" ToolTip.Tip="{l:T menu.fullscreen}">
+            <PathIcon Width="15" Height="15" Data="M3,3 L10,3 L10,5 L5,5 L5,10 L3,10 Z M21,3 L21,10 L19,10 L19,5 L14,5 L14,3 Z M3,21 L3,14 L5,14 L5,19 L10,19 L10,21 Z M21,21 L14,21 L14,19 L19,19 L19,14 L21,14 Z"/>
+          </Button>
+          <Button Name="MapGlobeOnlyButton" Classes="map" ToolTip.Tip="{l:T btn.globeOnlyTip}">
+            <PathIcon Width="17" Height="17" Data="F1 M12,5 C7,5 3,8.5 1.5,12 C3,15.5 7,19 12,19 C17,19 21,15.5 22.5,12 C21,8.5 17,5 12,5 Z M12,7 C15.6,7 18.6,9.3 20.3,12 C18.6,14.7 15.6,17 12,17 C8.4,17 5.4,14.7 3.7,12 C5.4,9.3 8.4,7 12,7 Z M12,9 A3,3 0 1 0 12,15 A3,3 0 1 0 12,9 Z"/>
+          </Button>
+        </StackPanel>
+
+        <!-- údaje -->
+        <StackPanel Name="Hud" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="20" IsHitTestVisible="False">
+          <TextBlock Name="HudCenter" Classes="mono" TextAlignment="Right" Margin="0,0,0,6"/>
+          <TextBlock Name="HudAlt" Classes="mono" TextAlignment="Right" Margin="0,0,0,6"/>
+          <TextBlock Name="HudSun" Classes="mono" TextAlignment="Right" Margin="0,0,0,6"/>
+          <TextBlock Name="HudHome" Classes="mono" TextAlignment="Right"/>
+        </StackPanel>
+
+        <!-- načítavanie -->
+        <Border Name="LoadingPanel" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,20"
+                Background="#CC0F141E" BorderBrush="{StaticResource InputBorder}" BorderThickness="1" CornerRadius="8" Padding="14,10" IsHitTestVisible="False">
+          <StackPanel Width="280">
+            <TextBlock Name="LoadingText" Text="{l:T load.textures}" FontSize="12" Foreground="{StaticResource TextSoft}"/>
+            <ProgressBar Name="LoadingBar" Height="4" MinHeight="4" Margin="0,8,0,0" Minimum="0" Maximum="1" Foreground="{StaticResource Accent}" Background="#263044"/>
+          </StackPanel>
+        </Border>
+
+        <!-- chyba -->
+        <Border Name="ErrorPanel" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520"
+                Background="#E6141B28" BorderBrush="#B91C1C" BorderThickness="1" CornerRadius="10" Padding="20">
+          <TextBlock Name="ErrorText" TextWrapping="Wrap" FontSize="13"/>
+        </Border>
+
+        <!-- nápoveda v režime "len zemeguľa" -->
+        <Border Name="GlobeOnlyHint" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28"
+                Background="#B30F141E" CornerRadius="16" Padding="16,8" IsHitTestVisible="False">
+          <TextBlock Text="{l:T hint.globeOnly}" FontSize="12" Foreground="{StaticResource TextSoft}"/>
+        </Border>
+      </Panel>
+
+      <!-- ===================== SPODNÝ PANEL ===================== -->
+      <Border Name="BottomPanel" Grid.Row="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,1,0,0" Padding="20,18">
+        <Grid ColumnDefinitions="Auto,24,*">
+
+          <!-- mapa dňa a noci -->
+          <Border Width="362" Height="182" CornerRadius="8" BorderBrush="{StaticResource InputBorder}" BorderThickness="1" ClipToBounds="True"
+                  ToolTip.Tip="{l:T map.tip}" VerticalAlignment="Top">
+            <Panel Name="MiniMapHost" Width="360" Height="180" Background="Black" Cursor="Hand">
+              <Image Name="MiniMap" Stretch="Fill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+              <Canvas Name="MiniMapOverlay" IsHitTestVisible="False">
+                <Path Name="MiniFootprint" Stroke="#FBBF24" StrokeThickness="1.5"/>
+                <Ellipse Name="MiniCenter" Width="6" Height="6" Fill="#FBBF24"/>
+                <Ellipse Name="MiniSun" Width="11" Height="11" Fill="#FDE047">
+                  <Ellipse.Effect><DropShadowEffect Color="#FDE047" BlurRadius="10" OffsetX="0" OffsetY="0"/></Ellipse.Effect>
+                </Ellipse>
+                <Ellipse Name="MiniHome" Width="7" Height="7" Stroke="White" StrokeThickness="1.5"/>
+              </Canvas>
+            </Panel>
+          </Border>
+
+          <!-- čas -->
+          <StackPanel Grid.Column="2" VerticalAlignment="Top">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Name="LiveButton" Height="32" Padding="12,0" Margin="0,0,6,0" CornerRadius="7" BorderThickness="1" VerticalContentAlignment="Center">
+                  <TextBlock Name="LiveText" Text="{l:T time.live}" FontSize="12"/>
+                </Button>
+                <RadioButton Name="Speed1" Classes="speed" GroupName="speed" Content="×1" Tag="1" Margin="0,0,4,0"/>
+                <RadioButton Name="Speed60" Classes="speed" GroupName="speed" Content="×60" Tag="60" Margin="0,0,4,0" ToolTip.Tip="{l:T time.x60}"/>
+                <RadioButton Name="Speed600" Classes="speed" GroupName="speed" Content="×600" Tag="600" Margin="0,0,4,0" ToolTip.Tip="{l:T time.x600}"/>
+                <RadioButton Name="Speed3600" Classes="speed" GroupName="speed" Content="×3600" Tag="3600" ToolTip.Tip="{l:T time.x3600}"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" ClipToBounds="True">
+                <TextBlock Name="ClockText" FontFamily="{StaticResource MonoFont}" FontSize="28" Text="00:00:00"/>
+                <TextBlock Name="DateText" FontSize="13" Foreground="{StaticResource Muted}" Margin="12,0,12,5" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+            </DockPanel>
+
+            <Slider Name="TimeSlider" Minimum="-24" Maximum="24" Value="0" Margin="0,10,0,0" SmallChange="0.25" LargeChange="1"/>
+            <Grid>
+              <TextBlock Text="−24 h" Classes="mono" FontSize="11" Foreground="#6B778A" HorizontalAlignment="Left"/>
+              <TextBlock Text="{l:T time.now}" Classes="mono" FontSize="11" Foreground="#6B778A" HorizontalAlignment="Center"/>
+              <TextBlock Text="+24 h" Classes="mono" FontSize="11" Foreground="#6B778A" HorizontalAlignment="Right"/>
+            </Grid>
+            <TextBlock Name="OffsetText" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,8,0,0" Text="{l:T time.hint}"/>
+            <TextBlock FontSize="10.5" Foreground="#5E6A7D" Margin="0,8,0,0" TextWrapping="Wrap" Text="{l:T credits}"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

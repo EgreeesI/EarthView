@@ -48,6 +48,12 @@ public sealed class AppSettings
     public int SeasonMode { get; set; } = 0;
     /// <summary>Rozlíšenie mapy oblakov: 2048, 4096 alebo 8192</summary>
     public int CloudResolution { get; set; } = 8192;
+    // pokročilé nastavenia – zdroje dát oblačnosti (pozri CloudOptions)
+    public bool CloudsOnline { get; set; } = true;
+    public string CloudSourceUrl { get; set; } = CloudOptions.DefaultSourceUrl;
+    public double CloudRefreshHours { get; set; } = CloudOptions.DefaultRefreshHours;
+    public bool UseGibs { get; set; } = true;
+    public string GibsUrl { get; set; } = CloudOptions.DefaultGibsUrl;
 
     // moja poloha (zadaná ručne)
     public string HomeName { get; set; } = "Bratislava";

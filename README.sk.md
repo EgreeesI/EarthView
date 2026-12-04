@@ -10,6 +10,7 @@
 > [!IMPORTANT]
 > **Pripravujú sa verzie pre Linux a macOS.** EarthView zatiaľ beží na Windows 10/11 (64-bit).
 > Natívne verzie pre Linux a macOS sú plánované v niektorej z ďalších verzií – sleduj repozitár (Watch / Star), aby ti neunikli.
+> **Multiplatformová ukážka** (Avalonia UI) už beží na Linuxe, aj v Dockeri na Windows 11 – pozri [`Avalonia/`](Avalonia/README.md).
 
 ![EarthView](docs/screenshot.png)
 
@@ -92,6 +93,7 @@ installer/       skript Inno Setup
 release/         spúšťacie skripty a návody pre prenosný ZIP
 docs/            snímka obrazovky
 graphify-out/    graf kódu projektu (Graphify)
+Avalonia/        multiplatformová ukážka (Windows, Linux, Docker) so zdieľaným jadrom a rendererom
 ```
 
 Nastavenia sa ukladajú do `%APPDATA%\EarthView\settings.json` a cache oblakov do `%LOCALAPPDATA%\EarthView`.

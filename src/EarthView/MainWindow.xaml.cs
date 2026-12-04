@@ -106,7 +106,7 @@ public partial class MainWindow : Window
             else ShowError(Loc.T("err.shader", err));
         });
 
-        _clouds = new CloudService(_dataDir, _s.CloudResolution);
+        _clouds = new CloudService(_dataDir, _s.CloudResolution, EarthView.Core.CloudOptions.From(_s));
         _clouds.CloudsUpdated += map =>
         {
             _renderer.SetClouds(map, RequestRender);
@@ -165,15 +165,9 @@ public partial class MainWindow : Window
         (_s.SeasonMode switch { 1 => SeasonSummer, 2 => SeasonWinter, _ => SeasonAuto }).IsChecked = true;
         (Loc.IsEnglish ? LangEn : LangSk).IsChecked = true;
         if (_s.WallpaperRefreshSeconds < 30) _s.WallpaperRefreshSeconds = 60;
-        foreach (RadioButton rb in RefreshGroup.Children)
-            rb.IsChecked = int.Parse((string)rb.Tag) == _s.WallpaperRefreshSeconds;
-        GlobeSize.Value = Math.Round(_s.WallpaperGlobeScale * 100);
-        ChkAutostart.IsChecked = _s.StartWithWindows; ChkAutostartWallpaper.IsChecked = _s.StartAsWallpaper;
-        ChkAutostartWallpaper.IsEnabled = _s.StartWithWindows;
         Speed1.IsChecked = true;
         UpdateHomeUi();
         RefreshFavorites();
-        BuildMonitorList();
         SyncMenuChecks();
     }
 
@@ -1057,6 +1051,25 @@ public partial class MainWindow : Window
     void GlobeOnly_Click(object sender, RoutedEventArgs e) => ToggleGlobeOnly();
     void Fullscreen_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
 
+    // ---------------- pokročilé nastavenia
+    void Advanced_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new AdvancedSettingsDialog(_s, () => { ApplyCloudOptions(); _clouds.DownloadNow(); }) { Owner = this };
+        if (dlg.ShowDialog() == true)
+        {
+            ApplyCloudOptions();
+            RequestRender();                      // expozícia
+            if (_wallpaper) UpdateWallpaperSoon();
+        }
+    }
+
+    void ApplyCloudOptions()
+    {
+        _s.Save();
+        _clouds.Configure(EarthView.Core.CloudOptions.From(_s), _s.CloudResolution);
+        _mapDirty = true;
+    }
+
     public void ToggleGlobeOnly() => SetGlobeOnly(!_globeOnly, showHint: true);
 
     void SetGlobeOnly(bool on, bool showHint)
@@ -1231,51 +1244,15 @@ public partial class MainWindow : Window
         if (_s.OriginalWallpaperPosition.HasValue) DesktopWallpaper.SetPosition(_s.OriginalWallpaperPosition.Value);
     }
 
-    void BuildMonitorList()
+    // ---------------- nastavenia tapety (samostatné okno, zmeny sa uplatnia hneď)
+    void WallpaperSettings_Click(object sender, RoutedEventArgs e)
     {
-        MonitorList.Children.Clear();
-        var items = new List<(int idx, string label)> { (-1, Loc.T("wp.allMonitors")) };
-        foreach (var m in DesktopWallpaper.GetMonitors()) items.Add((m.Index, m.ToString()));
-        foreach (var (idx, label) in items)
-        {
-            var rb = new RadioButton
-            {
-                Content = label, Tag = idx, GroupName = "mon", Style = (Style)FindResource("SpeedToggle"),
-                IsChecked = idx == _s.WallpaperMonitor, Margin = new Thickness(0, 0, 0, 4),
-                HorizontalContentAlignment = HorizontalAlignment.Left
-            };
-            rb.Click += (s, _) =>
-            {
-                _s.WallpaperMonitor = (int)((FrameworkElement)s!).Tag; _s.Save();
-                if (_wallpaper) { RestoreOriginalWallpapers(); UpdateWallpaper(); }
-            };
-            MonitorList.Children.Add(rb);
-        }
-    }
-
-    void Refresh_Click(object sender, RoutedEventArgs e)
-    {
-        _s.WallpaperRefreshSeconds = int.Parse((string)((FrameworkElement)sender).Tag);
-        _s.Save();
-        if (_wallpaper) _tick.Interval = TimeSpan.FromSeconds(Math.Max(30, _s.WallpaperRefreshSeconds));
-    }
-
-    void GlobeSize_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        GlobeSizeLabel.Text = Loc.T("wp.size", e.NewValue.ToString("0"));
-        if (!IsLoaded) return;
-        _s.WallpaperGlobeScale = e.NewValue / 100.0;
-        _s.Save();
-        if (_wallpaper) UpdateWallpaper();
-    }
-
-    void Autostart_Click(object sender, RoutedEventArgs e)
-    {
-        _s.StartWithWindows = ChkAutostart.IsChecked == true;
-        _s.StartAsWallpaper = ChkAutostartWallpaper.IsChecked == true;
-        ChkAutostartWallpaper.IsEnabled = _s.StartWithWindows;
-        AutoStart.Set(_s.StartWithWindows, _s.StartAsWallpaper);
-        _s.Save();
+        var dlg = new WallpaperSettingsDialog(_s,
+            monitorChanged: () => { if (_wallpaper) { RestoreOriginalWallpapers(); UpdateWallpaper(); } },
+            refreshChanged: () => { if (_wallpaper) _tick.Interval = TimeSpan.FromSeconds(Math.Max(30, _s.WallpaperRefreshSeconds)); },
+            sizeChanged: () => { if (_wallpaper) UpdateWallpaper(); })
+        { Owner = this };
+        dlg.ShowDialog();
     }
 
     // ---------------------------------------------------------------- zatvorenie

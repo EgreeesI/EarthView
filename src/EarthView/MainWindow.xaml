@@ -190,28 +190,21 @@
                             </DockPanel>
                         </Button>
 
-                        <Expander x:Name="WallpaperExpander" Foreground="{StaticResource TextSoft}" Margin="0,2,0,0">
-                            <Expander.Header>
-                                <TextBlock Text="{l:T wp.settings}" FontSize="12" Foreground="{StaticResource TextSoft}"/>
-                            </Expander.Header>
-                            <StackPanel Margin="0,8,0,0">
-                                <TextBlock Text="{l:T wp.monitor}" FontSize="12" Foreground="{StaticResource Muted}"/>
-                                <StackPanel x:Name="MonitorList" Margin="0,4,0,8"/>
-                                <TextBlock Text="{l:T wp.refresh}" FontSize="12" Foreground="{StaticResource Muted}"/>
-                                <Border Background="{StaticResource Input}" CornerRadius="8" Padding="3" Margin="0,4,0,8">
-                                    <UniformGrid Columns="4" x:Name="RefreshGroup">
-                                        <RadioButton Style="{StaticResource Segment}" GroupName="r" Content="30 s" Tag="30" Click="Refresh_Click"/>
-                                        <RadioButton Style="{StaticResource Segment}" GroupName="r" Content="1 min" Tag="60" Click="Refresh_Click"/>
-                                        <RadioButton Style="{StaticResource Segment}" GroupName="r" Content="2 min" Tag="120" Click="Refresh_Click"/>
-                                        <RadioButton Style="{StaticResource Segment}" GroupName="r" Content="5 min" Tag="300" Click="Refresh_Click"/>
-                                    </UniformGrid>
-                                </Border>
-                                <TextBlock x:Name="GlobeSizeLabel" Text="Veľkosť zemegule: 85 %" FontSize="12" Foreground="{StaticResource Muted}"/>
-                                <Slider x:Name="GlobeSize" Minimum="40" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="GlobeSize_Changed" Style="{StaticResource DarkSlider}"/>
-                                <CheckBox x:Name="ChkAutostart" Style="{StaticResource Switch}" Content="{l:T wp.autostart}" Click="Autostart_Click"/>
-                                <CheckBox x:Name="ChkAutostartWallpaper" Style="{StaticResource Switch}" Content="{l:T wp.autostartWp}" Click="Autostart_Click"/>
-                            </StackPanel>
-                        </Expander>
+                        <Button Style="{StaticResource OutlineButton}" Click="WallpaperSettings_Click" Margin="0,0,0,8" ToolTip="{l:T wp.settings}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                                           Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="{l:T wp.settingsButton}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Button>
+                        <Button Style="{StaticResource OutlineButton}" Click="Advanced_Click" Margin="0,0,0,8" ToolTip="{l:T adv.title}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                                           Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="{l:T adv.button}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Button>
+
                     </StackPanel>
                 </DockPanel>
             </ScrollViewer>
@@ -240,6 +233,8 @@
                         <MenuItem x:Name="MenuClouds" Header="{l:T menu.clouds}" IsCheckable="True" Click="MenuLayer_Click"/>
                         <MenuItem x:Name="MenuLights" Header="{l:T menu.lights}" IsCheckable="True" Click="MenuLayer_Click"/>
                         <MenuItem x:Name="MenuGrid" Header="{l:T menu.grid}" IsCheckable="True" Click="MenuLayer_Click"/>
+                        <Separator/>
+                        <MenuItem Header="{l:T adv.button}" Click="Advanced_Click"/>
                     </ContextMenu>
                 </Grid.ContextMenu>
 

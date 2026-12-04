@@ -5,6 +5,23 @@ All notable changes to EarthView are recorded here. Every update raises the vers
 Release lists the changes since the previous release. Versions 1.1.0–1.3.1 were developed
 between public releases and are published together in release 1.4.0.
 
+## [1.5.0] – 2026-12-04
+
+### Added
+- **Advanced settings** (button at the bottom of the side panel, below *Wallpaper settings*, and in the right-click menu):
+  - turn downloading of live clouds on or off (offline mode uses the last saved or bundled map),
+  - cloud map URL (template with `{w}` and `{h}`), map resolution 2048 / 4096 / 8192,
+  - how often to download (1–24 h) and a *Download now* button,
+  - NASA GIBS gap filling on/off and its service URL,
+  - globe exposure (brightness),
+  - paths to the cloud cache, settings and log file with *Open* buttons,
+  - *Defaults* restores all of them.
+- The same dialog in the cross-platform Avalonia version (2.0.0 preview, folder `Avalonia/`).
+
+### Changed
+- *Wallpaper settings* (monitor, refresh, globe size, start with Windows) open in their own window from a button
+  instead of a fold-out panel.
+
 ## [1.4.0] – 2026-12-03
 
 ### Fixed
@@ -63,4 +80,5 @@ between public releases and are published together in release 1.4.0.
 First public version: real-time globe with sunlight, live clouds, city lights, 3D atmosphere,
 stars, saved views, time travel, full screen, globe-only mode and live desktop wallpaper.
 
+[1.5.0]: https://github.com/EgreeesI/EarthView/releases/tag/v1.5.0
 [1.4.0]: https://github.com/EgreeesI/EarthView/releases/tag/v1.4.0

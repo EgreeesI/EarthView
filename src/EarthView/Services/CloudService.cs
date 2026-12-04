@@ -22,8 +22,10 @@ public sealed record CloudMap(byte[] Data, int Width, int Height, DateTime Times
 /// </summary>
 public sealed class CloudService : IDisposable
 {
-    const string UrlPattern = "https://clouds.matteason.co.uk/images/{0}x{1}/clouds.jpg";
-    static readonly TimeSpan MinInterval = TimeSpan.FromHours(3);
+    CloudOptions _opt;
+    bool _forceNext;
+    /// <summary>Najkratší čas medzi dvoma stiahnutiami (pokročilé nastavenia, 1–24 h).</summary>
+    TimeSpan MinInterval => TimeSpan.FromHours(CloudOptions.ClampHours(_opt.RefreshHours));
     static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(20);
 
     readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(2) };
@@ -36,13 +38,18 @@ public sealed class CloudService : IDisposable
     public event Action<string>? Status;
     public DateTime? LastSuccessUtc { get; private set; }
 
-    public CloudService(string bundledDataDir, int resolution)
+    public CloudService(string bundledDataDir, int resolution, CloudOptions? options = null)
     {
+        _opt = options ?? new CloudOptions();
         _resolution = Normalize(resolution);
         _cacheDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EarthView", "clouds");
         _bundledPath = Path.Combine(bundledDataDir, "clouds_fallback.jpg");
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("EarthView/1.0 (Windows desktop globe)");
     }
+
+    /// <summary>Priečinok s vyrovnávacou pamäťou stiahnutých máp.</summary>
+    public string CacheDir => _cacheDir;
+    public CloudOptions Options => _opt;
 
     static int Normalize(int r) => r >= 8192 ? 8192 : r >= 4096 ? 4096 : 2048;
     string CachePath => Path.Combine(_cacheDir, $"clouds_{_resolution}.jpg");
@@ -57,6 +64,7 @@ public sealed class CloudService : IDisposable
         {
             // 1) okamžite niečo zobraz (cache alebo pribalená mapa)
             await LoadLocalAsync();
+            if (!_opt.Online) { Status?.Invoke(Loc.T("clouds.offlineMode")); return; }
             // 2) pravidelne kontroluj nové dáta
             while (!token.IsCancellationRequested)
             {
@@ -75,6 +83,38 @@ public sealed class CloudService : IDisposable
         Start();
     }
 
+    /// <summary>
+    /// Použije nové pokročilé nastavenia. Pri zmene zdroja alebo rozlíšenia sa stiahne nová mapa,
+    /// pri zmene doplnenia z NASA GIBS sa mapa znova poskladá.
+    /// </summary>
+    public void Configure(CloudOptions options, int resolution)
+    {
+        var old = _opt;
+        int r = Normalize(resolution);
+        bool sourceChanged = !old.SameSource(options) || r != _resolution;
+        bool gibsChanged = old.UseGibs != options.UseGibs || old.GibsUrl != options.GibsUrl;
+        bool onlineChanged = old.Online != options.Online;
+        bool intervalChanged = Math.Abs(old.RefreshHours - options.RefreshHours) > 0.01;
+        _opt = options;
+        _resolution = r;
+        if (!sourceChanged && !gibsChanged && !onlineChanged && !intervalChanged) return;
+        try
+        {
+            if (sourceChanged && File.Exists(CachePath)) File.Delete(CachePath);   // mapa z iného zdroja
+            if ((sourceChanged || gibsChanged) && File.Exists(MixPath)) File.Delete(MixPath);
+        }
+        catch (Exception ex) { Log.Write("Clouds cache: " + ex.Message); }
+        Start();
+    }
+
+    /// <summary>Stiahne mapu hneď, bez ohľadu na interval (tlačidlo v pokročilých nastaveniach).</summary>
+    public void DownloadNow()
+    {
+        if (!_opt.Online) { Status?.Invoke(Loc.T("clouds.offlineMode")); return; }
+        _forceNext = true;
+        Start();
+    }
+
     public void ForceRefresh()
     {
         if (File.Exists(CachePath))
@@ -88,7 +128,7 @@ public sealed class CloudService : IDisposable
 
     async Task LoadLocalAsync()
     {
-        string? path = File.Exists(MixPath) && File.Exists(CachePath) &&
+        string? path = _opt.UseGibs && File.Exists(MixPath) && File.Exists(CachePath) &&
                        File.GetLastWriteTimeUtc(MixPath) >= File.GetLastWriteTimeUtc(CachePath).AddMinutes(-1)
             ? MixPath
             : File.Exists(CachePath) ? CachePath : (File.Exists(_bundledPath) ? _bundledPath : null);
@@ -104,10 +144,12 @@ public sealed class CloudService : IDisposable
 
     async Task RefreshIfDueAsync(CancellationToken token)
     {
-        if (File.Exists(CachePath) && DateTime.UtcNow - File.GetLastWriteTimeUtc(CachePath) < MinInterval)
+        bool force = _forceNext;
+        _forceNext = false;
+        if (!force && File.Exists(CachePath) && DateTime.UtcNow - File.GetLastWriteTimeUtc(CachePath) < MinInterval)
         {
             // základná mapa je aktuálna; ak ešte nemá doplnené oblasti mimo Meteosatu, doplň ich
-            if (!File.Exists(MixPath) || File.GetLastWriteTimeUtc(MixPath) < File.GetLastWriteTimeUtc(CachePath).AddMinutes(-1))
+            if (_opt.UseGibs && (!File.Exists(MixPath) || File.GetLastWriteTimeUtc(MixPath) < File.GetLastWriteTimeUtc(CachePath).AddMinutes(-1)))
             {
                 var cachedMap = Decode(CachePath, File.GetLastWriteTimeUtc(CachePath), true);
                 if (cachedMap != null) await PublishWithGeoAsync(cachedMap, token);
@@ -116,9 +158,9 @@ public sealed class CloudService : IDisposable
         }
 
         Status?.Invoke(Loc.T("clouds.downloading"));
-        string url = string.Format(UrlPattern, _resolution, _resolution / 2);
+        string url = _opt.FormatSource(_resolution, _resolution / 2);
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
-        if (File.Exists(CachePath)) req.Headers.IfModifiedSince = File.GetLastWriteTimeUtc(CachePath);
+        if (!force && File.Exists(CachePath)) req.Headers.IfModifiedSince = File.GetLastWriteTimeUtc(CachePath);
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, token);
         if (resp.StatusCode == System.Net.HttpStatusCode.NotModified)
         {
@@ -147,8 +189,7 @@ public sealed class CloudService : IDisposable
     // ---------------------------------------------------------------------------------
     // Doplnenie z NASA GIBS (GOES-East, GOES-West, Himawari – infračervený kanál 10,3 µm)
     // ---------------------------------------------------------------------------------
-    const string GibsUrl = "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap" +
-        "&VERSION=1.3.0&LAYERS={0}&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH={1}&HEIGHT={2}&FORMAT=image/png&STYLES=&TIME={3}";
+    // adresa NASA GIBS je v pokročilých nastaveniach (CloudOptions.GibsUrl)
 
     static readonly (string Layer, double SubLon)[] GeoSats =
     {
@@ -163,6 +204,7 @@ public sealed class CloudService : IDisposable
 
     async Task PublishWithGeoAsync(CloudMap baseMap, CancellationToken token)
     {
+        if (!_opt.UseGibs) return;
         try
         {
             int gw = Math.Min(baseMap.Width, 4096), gh = gw / 2;
@@ -189,8 +231,7 @@ public sealed class CloudService : IDisposable
         {
             var t = DateTime.UtcNow.AddMinutes(-minutesBack);
             t = new DateTime(t.Year, t.Month, t.Day, t.Hour, t.Minute / 10 * 10, 0, DateTimeKind.Utc);
-            string url = string.Format(System.Globalization.CultureInfo.InvariantCulture, GibsUrl, layer, w, h,
-                t.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture));
+            string url = _opt.FormatGibs(layer, w, h, t);
             try
             {
                 var bytes = await _http.GetByteArrayAsync(url, token);

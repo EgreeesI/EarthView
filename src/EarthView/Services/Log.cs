@@ -27,6 +27,9 @@ public static class Log
         }
     }
 
+    /// <summary>Cesta k súboru so záznamom (pre pokročilé nastavenia).</summary>
+    public static string FilePath => PathName;
+
     public static void Write(string msg)
     {
         try { lock (Lock) File.AppendAllText(PathName, $"{DateTime.Now:HH:mm:ss.fff} {msg}{Environment.NewLine}"); }

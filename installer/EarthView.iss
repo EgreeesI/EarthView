@@ -3,7 +3,7 @@
   #define SourceDir "..\publish"
 #endif
 #ifndef AppVersion
-  #define AppVersion "1.4.0"
+  #define AppVersion "1.5.0"
 #endif
 #ifndef OutDir
   #define OutDir "..\dist"
