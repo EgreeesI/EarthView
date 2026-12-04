@@ -10,3 +10,6 @@ EarthView-prenosna/
 *.zip
 *.log
 settings.json
+
+# multiplatformová verzia (Avalonia) – zatiaľ len lokálne, v testovaní
+Avalonia/

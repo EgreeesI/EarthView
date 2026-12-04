@@ -10,7 +10,6 @@
 > [!IMPORTANT]
 > **Linux and macOS versions are in preparation.** EarthView currently runs on Windows 10/11 (64-bit).
 > Native builds for Linux and macOS are planned for an upcoming release – watch or star the repository to be notified.
-> A **cross-platform preview** (Avalonia UI) already runs on Linux, including in Docker on Windows 11 – see [`Avalonia/`](Avalonia/README.md).
 
 ![EarthView](docs/screenshot.png)
 
@@ -96,7 +95,6 @@ installer/       Inno Setup script
 release/         start scripts and manuals for the portable ZIP
 docs/            screenshot
 graphify-out/    code graph of the project (Graphify)
-Avalonia/        cross-platform preview (Windows, Linux, Docker) sharing Core/ and the renderer
 ```
 
 Settings are stored in `%APPDATA%\EarthView\settings.json` and the cloud cache in `%LOCALAPPDATA%\EarthView`.

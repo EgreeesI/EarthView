@@ -16,7 +16,6 @@ between public releases and are published together in release 1.4.0.
   - globe exposure (brightness),
   - paths to the cloud cache, settings and log file with *Open* buttons,
   - *Defaults* restores all of them.
-- The same dialog in the cross-platform Avalonia version (2.0.0 preview, folder `Avalonia/`).
 
 ### Changed
 - *Wallpaper settings* (monitor, refresh, globe size, start with Windows) open in their own window from a button
